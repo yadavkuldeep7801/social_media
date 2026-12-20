@@ -1,4 +1,5 @@
 .sm-app-shell {
+  position: relative;
   min-height: 100vh;
   background-color: #070b14;
   background-image:
@@ -13,6 +14,8 @@
 }
 
 .sm-app-workspace {
+  position: relative;
+  z-index: 1;
   max-width: 1520px;
   margin: 0 auto;
   padding: 1.25rem;

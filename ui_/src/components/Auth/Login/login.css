@@ -30,25 +30,6 @@
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
 }
 
-.sm-constellation-bg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  pointer-events: none;
-  z-index: 0;
-  opacity: 0.72;
-}
-
-.sm-constellation-line {
-  stroke: rgba(96, 165, 250, 0.14);
-  stroke-width: 0.14;
-}
-
-.sm-constellation-dot {
-  fill: rgba(147, 197, 253, 0.45);
-}
-
 /* Left Showcase Panel */
 .sm-showcase {
   position: relative;
@@ -92,12 +73,22 @@
   transition: stroke 0.3s ease, stroke-width 0.3s ease;
 }
 
-/* Active Glowing Blue Dashed Lines */
+/* Active Glowing Blue Dashed Lines with flowing interconnection pulse */
 .sm-edge-line.is-active {
-  stroke: rgba(59, 130, 246, 0.7);
+  stroke: rgba(59, 130, 246, 0.78);
   stroke-width: 2;
   stroke-dasharray: 6 5;
   filter: drop-shadow(0 0 8px rgba(59, 130, 246, 0.7));
+  animation: sm-edge-flow 1.4s linear infinite;
+}
+
+@keyframes sm-edge-flow {
+  from {
+    stroke-dashoffset: 22;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
 }
 
 /* Node Cards positioned at exact (x, y) coordinates */

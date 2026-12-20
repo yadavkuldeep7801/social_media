@@ -22,6 +22,7 @@ import {
   signupUser,
 } from '../../../store/slices/authSlice';
 import { addNotification } from '../../../store/slices/uiSlice';
+import NetworkBackdrop from '../../Layout/NetworkBackdrop';
 import './login.css';
 
 const signupSchema = Yup.object({
@@ -140,19 +141,6 @@ function CircleAvatar({ node }) {
   );
 }
 
-const CONSTELLATION_NODES = [
-  [12, 16], [20, 10], [26, 22], [35, 14], [48, 9], [52, 24],
-  [66, 15], [78, 12], [84, 24], [74, 30], [92, 18], [8, 48],
-  [18, 60], [11, 72], [44, 52], [58, 56], [68, 48], [62, 68],
-  [86, 58], [94, 70], [78, 82], [90, 88], [32, 84], [42, 92],
-];
-
-const CONSTELLATION_LINKS = [
-  [0, 1], [1, 2], [2, 0], [2, 3], [4, 5], [6, 7], [7, 8], [8, 9],
-  [9, 6], [8, 10], [11, 12], [12, 13], [14, 15], [15, 16], [16, 17],
-  [17, 15], [18, 19], [19, 20], [20, 21], [22, 23],
-];
-
 export default function SoulmateAuth({ initialMode = 'login' }) {
   const dispatch = useDispatch();
   const navigate = useNavigate();
@@ -269,32 +257,7 @@ export default function SoulmateAuth({ initialMode = 'login' }) {
 
   return (
     <div className="sm-auth-container">
-      <svg
-        className="sm-constellation-bg"
-        viewBox="0 0 100 100"
-        preserveAspectRatio="none"
-        aria-hidden="true"
-      >
-        {CONSTELLATION_LINKS.map(([i, j]) => (
-          <line
-            key={`${i}-${j}`}
-            x1={CONSTELLATION_NODES[i][0]}
-            y1={CONSTELLATION_NODES[i][1]}
-            x2={CONSTELLATION_NODES[j][0]}
-            y2={CONSTELLATION_NODES[j][1]}
-            className="sm-constellation-line"
-          />
-        ))}
-        {CONSTELLATION_NODES.map(([cx, cy], idx) => (
-          <circle
-            key={idx}
-            cx={cx}
-            cy={cy}
-            r={idx % 3 === 0 ? 0.28 : 0.18}
-            className="sm-constellation-dot"
-          />
-        ))}
-      </svg>
+      <NetworkBackdrop intensity="login" />
 
       <div className="sm-showcase">
         <div className="sm-network-stage">

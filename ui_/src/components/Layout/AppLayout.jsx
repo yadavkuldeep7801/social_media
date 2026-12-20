@@ -32,6 +32,7 @@ import BottomDock from '../BottomDock/BottomDock';
 import CreateGroupModal from '../GroupsPanel/CreateGroupModal';
 import Navbar from '../Navbar/Navbar';
 import ProfileSidebar from '../ProfileSidebar/ProfileSidebar';
+import NetworkBackdrop from './NetworkBackdrop';
 import ToastContainer from './ToastContainer';
 import './AppLayout.css';
 
@@ -167,6 +168,8 @@ export default function AppLayout() {
 
   return (
     <div className="sm-app-shell">
+      <NetworkBackdrop intensity="default" />
+
       <Navbar
         user={user}
         searchQuery={globalSearch}
