@@ -76,6 +76,14 @@ export default function NetworkBackdrop({ intensity = 'default' }) {
     const drawFrame = (timeMs) => {
       ctx.clearRect(0, 0, width, height);
       const t = timeMs * 0.0012;
+      const accentRgb =
+        getComputedStyle(document.documentElement)
+          .getPropertyValue('--sm-accent-rgb')
+          .trim() || '59, 130, 246';
+      const accentHex =
+        getComputedStyle(document.documentElement)
+          .getPropertyValue('--sm-accent')
+          .trim() || '#3b82f6';
 
       for (let i = 0; i < nodes.length; i += 1) {
         const n = nodes[i];
@@ -109,7 +117,7 @@ export default function NetworkBackdrop({ intensity = 'default' }) {
             ctx.beginPath();
             ctx.moveTo(a.x, a.y);
             ctx.lineTo(b.x, b.y);
-            ctx.strokeStyle = `rgba(59, 130, 246, ${(strength * 0.34 * pulse).toFixed(3)})`;
+            ctx.strokeStyle = `rgba(${accentRgb}, ${(strength * 0.34 * pulse).toFixed(3)})`;
             ctx.lineWidth = 0.75 + strength * 0.9;
             ctx.stroke();
 
@@ -120,7 +128,7 @@ export default function NetworkBackdrop({ intensity = 'default' }) {
               const sy = a.y + (b.y - a.y) * progress;
               ctx.beginPath();
               ctx.arc(sx, sy, 1.4, 0, Math.PI * 2);
-              ctx.fillStyle = `rgba(147, 197, 253, ${(strength * 0.75).toFixed(3)})`;
+              ctx.fillStyle = `rgba(${accentRgb}, ${(strength * 0.85).toFixed(3)})`;
               ctx.fill();
             }
           }
@@ -136,7 +144,7 @@ export default function NetworkBackdrop({ intensity = 'default' }) {
             ctx.beginPath();
             ctx.moveTo(a.x, a.y);
             ctx.lineTo(pointer.x, pointer.y);
-            ctx.strokeStyle = `rgba(96, 165, 250, ${(pStrength * 0.42).toFixed(3)})`;
+            ctx.strokeStyle = `rgba(${accentRgb}, ${(pStrength * 0.42).toFixed(3)})`;
             ctx.lineWidth = 1;
             ctx.stroke();
           }
@@ -150,12 +158,12 @@ export default function NetworkBackdrop({ intensity = 'default' }) {
 
         ctx.beginPath();
         ctx.arc(n.x, n.y, n.radius * 3.1, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(59, 130, 246, ${(glowAlpha * 0.22).toFixed(3)})`;
+        ctx.fillStyle = `rgba(${accentRgb}, ${(glowAlpha * 0.22).toFixed(3)})`;
         ctx.fill();
 
         ctx.beginPath();
         ctx.arc(n.x, n.y, n.radius, 0, Math.PI * 2);
-        ctx.fillStyle = n.color;
+        ctx.fillStyle = i % 2 === 0 ? accentHex : n.color;
         ctx.globalAlpha = 0.85;
         ctx.fill();
         ctx.globalAlpha = 1;

@@ -77,4 +77,5 @@ export const APP_ROUTES = {
   GROUP_DETAIL: (groupId = ':groupId') => `/groups/${groupId}`,
   MESSAGES: '/messages',
   PROFILE: '/profile',
+  SETTINGS: '/settings',
 };

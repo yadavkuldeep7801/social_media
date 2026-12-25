@@ -6,6 +6,7 @@ import FeedPage from '../pages/FeedPage';
 import FriendsPage from '../pages/FriendsPage';
 import GroupsPage from '../pages/GroupsPage';
 import ProfilePage from '../pages/ProfilePage';
+import SettingsPage from '../pages/SettingsPage';
 import ProtectedRoute from './ProtectedRoute';
 import PublicOnlyRoute from './PublicOnlyRoute';
 
@@ -27,6 +28,7 @@ export default function AppRoutes() {
           <Route path={APP_ROUTES.GROUP_DETAIL()} element={<GroupsPage />} />
           <Route path={APP_ROUTES.MESSAGES} element={<GroupsPage />} />
           <Route path={APP_ROUTES.PROFILE} element={<ProfilePage />} />
+          <Route path={APP_ROUTES.SETTINGS} element={<SettingsPage />} />
         </Route>
       </Route>
 

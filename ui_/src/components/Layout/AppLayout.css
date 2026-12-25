@@ -3,8 +3,8 @@
   min-height: 100vh;
   background-color: #070b14;
   background-image:
-    radial-gradient(circle at 50% 0%, rgba(37, 99, 235, 0.16) 0%, transparent 52%),
-    radial-gradient(circle at 85% 30%, rgba(59, 130, 246, 0.08) 0%, transparent 40%),
+    radial-gradient(circle at 50% 0%, rgba(var(--sm-accent-rgb, 59, 130, 246), 0.16) 0%, transparent 52%),
+    radial-gradient(circle at 85% 30%, rgba(var(--sm-accent-rgb, 59, 130, 246), 0.08) 0%, transparent 40%),
     radial-gradient(rgba(148, 163, 184, 0.14) 1px, transparent 1px),
     linear-gradient(to right, rgba(255, 255, 255, 0.025) 1px, transparent 1px),
     linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
@@ -32,6 +32,10 @@
 
 .sm-main-col {
   min-width: 0;
+}
+
+.sm-mobile-rail {
+  display: none;
 }
 
 /* Shared Glassmorphic Card Surface */
@@ -69,8 +73,8 @@
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  border: 3px solid rgba(59, 130, 246, 0.2);
-  border-top-color: #3b82f6;
+  border: 3px solid rgba(var(--sm-accent-rgb, 59, 130, 246), 0.2);
+  border-top-color: var(--sm-accent, #3b82f6);
   animation: sm-spin 0.8s linear infinite;
 }
 
@@ -99,7 +103,7 @@
   border-radius: 12px;
   background: rgba(20, 28, 44, 0.92);
   backdrop-filter: blur(14px);
-  border: 1px solid rgba(59, 130, 246, 0.35);
+  border: 1px solid var(--sm-accent-border, rgba(59, 130, 246, 0.35));
   color: #e5e7eb;
   font-size: 0.82rem;
   box-shadow: 0 14px 34px rgba(0, 0, 0, 0.5);
@@ -134,10 +138,129 @@
 
 @media (max-width: 1024px) {
   .sm-app-workspace {
-    grid-template-columns: 1fr;
+    padding: 0.75rem 0.45rem;
+    grid-template-columns: 42px minmax(0, 1fr) 42px;
+    gap: 0.45rem;
   }
 
   .sm-left-col {
-    position: static;
+    display: none;
+  }
+
+  .sm-mobile-rail {
+    position: sticky;
+    top: 4.5rem;
+    height: calc(100vh - 10.6rem);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.5rem 0.25rem;
+    background: linear-gradient(
+      160deg,
+      rgba(22, 31, 48, 0.78) 0%,
+      rgba(13, 19, 31, 0.88) 100%
+    );
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(148, 163, 184, 0.16);
+    border-radius: 14px;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.45);
+  }
+
+  .sm-rail-stack {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.45rem;
+  }
+
+  .sm-rail-avatar-btn {
+    position: relative;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border-radius: 50%;
+    border: 1.5px solid rgba(148, 163, 184, 0.35);
+    background-color: #162033;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .sm-rail-avatar-circle {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    overflow: hidden;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    color: #e2e8f0;
+    font-size: 0.72rem;
+    font-weight: 700;
+  }
+
+  .sm-rail-avatar-circle img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .sm-rail-dot {
+    position: absolute;
+    right: -2px;
+    bottom: -2px;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    border: 1.5px solid #0e1625;
+  }
+
+  .sm-rail-dot.is-online {
+    background-color: #22c55e;
+  }
+
+  .sm-rail-dot.is-offline {
+    background-color: #ef4444;
+  }
+
+  .sm-rail-icon-btn {
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    background-color: rgba(15, 23, 42, 0.78);
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    color: #cbd5e1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+
+  .sm-rail-icon-btn.is-active,
+  .sm-rail-icon-btn.is-accent {
+    border-color: var(--sm-accent-border, rgba(59, 130, 246, 0.55));
+    background-color: var(--sm-accent-soft, rgba(59, 130, 246, 0.2));
+    color: #ffffff;
+  }
+
+  .sm-mobile-hashtags-popover {
+    position: absolute;
+    left: 48px;
+    bottom: 0;
+    z-index: 65;
+    width: 220px;
+    padding: 0.75rem;
+    border-radius: 14px;
+    background: linear-gradient(
+      160deg,
+      rgba(22, 31, 48, 0.95) 0%,
+      rgba(12, 18, 30, 0.97) 100%
+    );
+    backdrop-filter: blur(18px);
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.65);
   }
 }

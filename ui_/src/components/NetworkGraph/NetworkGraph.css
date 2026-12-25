@@ -190,10 +190,14 @@
 }
 
 .sm-ng-node.is-selected .sm-ng-label {
-  background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
-  border-color: rgba(147, 197, 253, 0.5);
+  background: linear-gradient(
+    135deg,
+    var(--sm-accent, #3b82f6) 0%,
+    var(--sm-accent-hover, #2563eb) 100%
+  );
+  border-color: var(--sm-accent-border, rgba(147, 197, 253, 0.5));
   color: #ffffff;
-  box-shadow: 0 4px 14px rgba(37, 99, 235, 0.5);
+  box-shadow: 0 4px 14px var(--sm-accent-glow, rgba(37, 99, 235, 0.5));
 }
 
 .sm-ng-node.is-selected.is-offline .sm-ng-label {
