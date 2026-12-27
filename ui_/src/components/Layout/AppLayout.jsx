@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Hash, MessageSquare, Plus, Users, X } from 'lucide-react';
+import { Hash, Plus, Users, X } from 'lucide-react';
 import { useDispatch, useSelector } from 'react-redux';
 import { Outlet, useLocation, useNavigate } from 'react-router';
 import { resolveMediaUrl } from '../../api/AxiosClient';
@@ -157,6 +157,7 @@ export default function AppLayout() {
 
   const activeTab = useMemo(() => {
     if (location.pathname.startsWith('/friends')) return 'friends';
+    if (location.pathname.startsWith('/spark')) return 'spark';
     if (location.pathname.startsWith('/groups')) return 'groups';
     if (location.pathname.startsWith('/messages')) return 'messages';
     if (location.pathname.startsWith('/profile')) return 'profile';
@@ -166,6 +167,7 @@ export default function AppLayout() {
   const handleSelectDockTab = (tabId) => {
     if (tabId === 'feed') navigate(APP_ROUTES.FEED);
     else if (tabId === 'friends') navigate(APP_ROUTES.FRIENDS);
+    else if (tabId === 'spark') navigate(APP_ROUTES.SPARK);
     else if (tabId === 'create') {
       navigate(APP_ROUTES.FEED, { state: { focusComposer: Date.now() } });
     } else if (tabId === 'groups') navigate(APP_ROUTES.GROUPS);
@@ -212,21 +214,20 @@ export default function AppLayout() {
       />
 
       <main className="sm-app-workspace">
-        {/* Mobile Left Slim Rail (Friends Avatars + Hashtags Toggle) */}
-        <aside className="sm-mobile-rail sm-mobile-left-rail" aria-label="Quick friends and hashtags">
-          <div className="sm-rail-stack">
+        {/* Mobile/Tablet Horizontal Quick Bar (leaves 100% width for content below) */}
+        <div className="sm-mobile-quick-bar" aria-label="Quick navigation strip">
+          <div className="sm-mobile-friends-strip">
             {acceptedFriends.length === 0 ? (
               <button
                 type="button"
-                className="sm-rail-icon-btn"
-                title="Friends"
-                aria-label="Open Friends"
+                className="sm-mobile-pill-btn"
                 onClick={() => navigate(APP_ROUTES.FRIENDS)}
               >
-                <Users size={16} />
+                <Users size={14} />
+                <span>Friends</span>
               </button>
             ) : (
-              acceptedFriends.slice(0, 5).map((friend) => {
+              acceptedFriends.slice(0, 8).map((friend) => {
                 const isOnline = onlineUserIds.includes(friend.friend_user_id);
                 const safeAvatar = resolveMediaUrl(friend.avatar_url);
                 const initial = (friend.name || friend.username || 'F')
@@ -256,15 +257,27 @@ export default function AppLayout() {
             )}
           </div>
 
-          <button
-            type="button"
-            className={`sm-rail-icon-btn ${activeHashtag || mobileHashtagsOpen ? 'is-active' : ''}`}
-            title="Trending Hashtags"
-            aria-label="Trending Hashtags"
-            onClick={() => setMobileHashtagsOpen((prev) => !prev)}
-          >
-            <Hash size={16} />
-          </button>
+          <div className="sm-mobile-quick-actions">
+            <button
+              type="button"
+              className={`sm-mobile-pill-btn ${activeHashtag || mobileHashtagsOpen ? 'is-active' : ''}`}
+              aria-label="Trending Hashtags"
+              onClick={() => setMobileHashtagsOpen((prev) => !prev)}
+            >
+              <Hash size={14} />
+              <span>{activeHashtag ? activeHashtag.replace(/^#/, '') : 'Tags'}</span>
+            </button>
+
+            <button
+              type="button"
+              className="sm-mobile-pill-btn is-accent"
+              aria-label="Create Group"
+              onClick={() => dispatch(openCreateGroupModal())}
+            >
+              <Plus size={14} />
+              <span>Group</span>
+            </button>
+          </div>
 
           {mobileHashtagsOpen && (
             <div className="sm-mobile-hashtags-popover" role="dialog" aria-label="Trending Hashtags">
@@ -301,7 +314,7 @@ export default function AppLayout() {
               )}
             </div>
           )}
-        </aside>
+        </div>
 
         {/* Desktop Full Left Sidebar */}
         <div className="sm-left-col">
@@ -326,40 +339,6 @@ export default function AppLayout() {
         <div className="sm-main-col">
           <Outlet />
         </div>
-
-        {/* Mobile Right Slim Rail (Group Chat + Create Group) */}
-        <aside className="sm-mobile-rail sm-mobile-right-rail" aria-label="Quick groups">
-          <div className="sm-rail-stack">
-            <button
-              type="button"
-              className="sm-rail-icon-btn"
-              title="Open Groups"
-              aria-label="Open Groups"
-              onClick={() => navigate(APP_ROUTES.GROUPS)}
-            >
-              <MessageSquare size={16} />
-            </button>
-            <button
-              type="button"
-              className="sm-rail-icon-btn is-accent"
-              title="Create Group"
-              aria-label="Create Group"
-              onClick={() => dispatch(openCreateGroupModal())}
-            >
-              <Plus size={16} />
-            </button>
-          </div>
-
-          <button
-            type="button"
-            className="sm-rail-icon-btn"
-            title="Group Messages"
-            aria-label="Group Messages"
-            onClick={() => navigate(APP_ROUTES.MESSAGES)}
-          >
-            <MessageSquare size={16} />
-          </button>
-        </aside>
       </main>
 
       <BottomDock

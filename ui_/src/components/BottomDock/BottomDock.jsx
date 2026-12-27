@@ -1,10 +1,11 @@
-import { Home, MessageSquare, PlusCircle, Users, UsersRound } from 'lucide-react';
+import { Flame, Home, MessageSquare, PlusCircle, Users, UsersRound } from 'lucide-react';
 import './BottomDock.css';
 
 const DOCK_ITEMS = [
   { id: 'feed', label: 'Feed', icon: Home },
   { id: 'friends', label: 'Friends', icon: Users },
   { id: 'create', label: 'Create', icon: PlusCircle },
+  { id: 'spark', label: 'Spark', icon: Flame },
   { id: 'groups', label: 'Groups', icon: UsersRound },
   { id: 'messages', label: 'Messages', icon: MessageSquare },
 ];
@@ -29,7 +30,7 @@ export default function BottomDock({
               onClick={() => onSelectTab(item.id)}
             >
               <span className="sm-dock-icon-wrap">
-                <Icon size={19} />
+                <Icon size={18} />
                 {item.id === 'messages' && unreadMessages > 0 && (
                   <span className="sm-dock-badge">{unreadMessages}</span>
                 )}

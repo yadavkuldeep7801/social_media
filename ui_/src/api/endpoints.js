@@ -64,6 +64,18 @@ export const API_ENDPOINTS = {
     ACTIVITY: (groupId) => `/group-messages/group/${encodeURIComponent(groupId)}/activity`,
     CLEANUP_INACTIVE: '/group-messages/admin/cleanup-inactive',
   },
+  SPARKS: {
+    LIST: '/sparks',
+    USER: (userId) => `/sparks/user/${encodeURIComponent(userId)}`,
+    UPLOAD: '/sparks/upload',
+    DELETE: (sparkId) => `/sparks/${encodeURIComponent(sparkId)}`,
+    LIKE: (sparkId) => `/sparks/${encodeURIComponent(sparkId)}/like`,
+    COMMENTS: (sparkId) => `/sparks/${encodeURIComponent(sparkId)}/comments`,
+    DELETE_COMMENT: (sparkId, commentId) =>
+      `/sparks/${encodeURIComponent(sparkId)}/comments/${encodeURIComponent(commentId)}`,
+    SHARE: (sparkId) => `/sparks/${encodeURIComponent(sparkId)}/share`,
+    TAGS: (sparkId) => `/sparks/${encodeURIComponent(sparkId)}/tags`,
+  },
 };
 
 export const APP_ROUTES = {
@@ -73,6 +85,7 @@ export const APP_ROUTES = {
   SIGNUP: '/signup',
   FEED: '/feed',
   FRIENDS: '/friends',
+  SPARK: '/spark',
   GROUPS: '/groups',
   GROUP_DETAIL: (groupId = ':groupId') => `/groups/${groupId}`,
   MESSAGES: '/messages',

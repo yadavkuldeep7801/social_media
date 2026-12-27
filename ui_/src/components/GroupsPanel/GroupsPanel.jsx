@@ -1,9 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AtSign,
   Check,
+  ChevronDown,
   Clock,
   CornerDownRight,
+  Expand,
   FileText,
   Lock,
   LogOut,
@@ -24,6 +26,7 @@ import {
 } from 'lucide-react';
 import { resolveMediaUrl } from '../../api/AxiosClient';
 import groupSocketClient from '../../service/groupSocketClient';
+import ImageLightbox from '../Layout/ImageLightbox';
 import './GroupsPanel.css';
 
 function formatMessageTime(dateInput) {
@@ -33,42 +36,61 @@ function formatMessageTime(dateInput) {
   return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 }
 
-function MediaAttachmentPreview({ media, onRemove }) {
+function MediaAttachmentPreview({ media, onPreview, onRemove }) {
   return (
-    <div className="sm-media-chip">
+    <div className="sm-pending-media-card">
       {media.type === 'image' && media.previewUrl ? (
-        <img src={media.previewUrl} alt={media.name} className="sm-media-thumb" />
+        <button
+          type="button"
+          className="sm-pending-thumb-btn"
+          aria-label={`Preview ${media.name} full screen`}
+          onClick={onPreview}
+        >
+          <img src={media.previewUrl} alt={media.name} className="sm-pending-thumb-img" />
+          <span className="sm-pending-expand-badge">
+            <Expand size={12} />
+            <span>Preview</span>
+          </span>
+        </button>
       ) : (
-        <FileText size={15} className="sm-media-icon" />
+        <div className="sm-pending-file-chip">
+          <FileText size={16} />
+          <span>{media.name}</span>
+        </div>
       )}
-      <div className="sm-media-chip-meta">
-        <strong>{media.name}</strong>
-        <span>{media.type.toUpperCase()}</span>
-      </div>
+
       {onRemove && (
         <button
           type="button"
-          className="sm-media-remove"
+          className="sm-pending-remove-btn"
           aria-label={`Remove ${media.name}`}
           onClick={onRemove}
         >
-          <X size={12} />
+          <X size={13} />
         </button>
       )}
     </div>
   );
 }
 
-function MessageMedia({ msg }) {
+function MessageMedia({ msg, onOpenImage }) {
   const safeUrl = resolveMediaUrl(msg.media_url);
   if (!safeUrl) return null;
 
   if (msg.message_type === 'image') {
     return (
       <div className="sm-msg-media-list">
-        <div className="sm-msg-media-card">
+        <button
+          type="button"
+          className="sm-msg-image-btn"
+          aria-label="Open image in full screen"
+          onClick={() => onOpenImage?.(safeUrl, msg.sender_name || 'Group image')}
+        >
           <img src={safeUrl} alt="Group attachment" className="sm-msg-image" />
-        </div>
+          <span className="sm-msg-image-zoom">
+            <Expand size={13} />
+          </span>
+        </button>
       </div>
     );
   }
@@ -82,7 +104,7 @@ function MessageMedia({ msg }) {
         className="sm-msg-file-pill"
       >
         <FileText size={14} />
-        <span>Download attachment</span>
+        <span>Open attachment</span>
       </a>
     </div>
   );
@@ -130,6 +152,16 @@ export default function GroupsPanel({
   const [groupSearchQuery, setGroupSearchQuery] = useState('');
   const [privateGroupIdInput, setPrivateGroupIdInput] = useState('');
   const [addMemberUserId, setAddMemberUserId] = useState('');
+  const [groupDropdownOpen, setGroupDropdownOpen] = useState(false);
+  const [addMemberDropdownOpen, setAddMemberDropdownOpen] = useState(false);
+
+  const [lightboxState, setLightboxState] = useState({
+    isOpen: false,
+    src: '',
+    caption: '',
+    index: 0,
+    useGallery: false,
+  });
 
   const [editGroupName, setEditGroupName] = useState('');
   const [editGroupDesc, setEditGroupDesc] = useState('');
@@ -140,10 +172,11 @@ export default function GroupsPanel({
   const typingTimerRef = useRef(null);
   const dragStartYRef = useRef(0);
   const dragStartHeightRef = useRef(270);
+  const messagesEndRef = useRef(null);
 
-  const minChatHeight = 160;
+  const minChatHeight = 180;
   const maxChatHeight = 640;
-  const defaultChatHeight = variant === 'full' ? 360 : 270;
+  const defaultChatHeight = variant === 'full' ? 380 : 280;
 
   const [chatHeight, setChatHeight] = useState(() => {
     try {
@@ -166,6 +199,15 @@ export default function GroupsPanel({
   const myMembership = members.find((m) => m.user_id === currentUser?.id);
   const myRole = activeGroup?.user_role || myMembership?.role || 'member';
   const isAdmin = myRole === 'admin';
+
+  const chatImageGallery = useMemo(() => {
+    return messages
+      .filter((m) => m.message_type === 'image' && resolveMediaUrl(m.media_url))
+      .map((m) => ({
+        src: resolveMediaUrl(m.media_url),
+        caption: `${m.sender_name || 'Member'} • ${formatMessageTime(m.created_at)}`,
+      }));
+  }, [messages]);
 
   useEffect(() => {
     if (!isResizingChat) return undefined;
@@ -224,10 +266,11 @@ export default function GroupsPanel({
       URL.revokeObjectURL(pendingMedia.previewUrl);
     }
     const isImg = file.type.startsWith('image/');
+    const previewUrl = isImg ? URL.createObjectURL(file) : '';
     setPendingMedia({
       name: file.name,
       type: isImg ? 'image' : 'file',
-      previewUrl: isImg ? URL.createObjectURL(file) : '',
+      previewUrl,
       file,
     });
     e.target.value = '';
@@ -238,6 +281,28 @@ export default function GroupsPanel({
       URL.revokeObjectURL(pendingMedia.previewUrl);
     }
     setPendingMedia(null);
+  };
+
+  const openChatImageFullscreen = (url, caption) => {
+    const idx = chatImageGallery.findIndex((item) => item.src === url);
+    setLightboxState({
+      isOpen: true,
+      src: url,
+      caption,
+      index: idx >= 0 ? idx : 0,
+      useGallery: idx >= 0,
+    });
+  };
+
+  const openPendingImageFullscreen = () => {
+    if (!pendingMedia?.previewUrl) return;
+    setLightboxState({
+      isOpen: true,
+      src: pendingMedia.previewUrl,
+      caption: pendingMedia.name,
+      index: 0,
+      useGallery: false,
+    });
   };
 
   const handleDraftChange = (value) => {
@@ -338,45 +403,91 @@ export default function GroupsPanel({
   const myGroupIds = new Set(groups.map((g) => g.id));
   const isExpandedChat = chatHeight >= 420;
 
+  const selectedFriendToAdd = addableFriends.find(
+    (f) => f.friend_user_id === addMemberUserId
+  );
+
   const chatCard = (
     <section
       className={`sm-card sm-active-group-card ${isResizingChat ? 'is-resizing' : ''}`}
-      aria-label="Active Group Chat"
+      aria-label="Group Chat"
     >
       <div className="sm-group-chat-head">
         <div className="sm-group-title-wrap">
           <span className="sm-group-badge-icon">
-            {activeGroup?.is_private ? <Lock size={16} /> : <Users size={16} />}
+            {activeGroup?.is_private ? <Lock size={15} /> : <Users size={15} />}
           </span>
-          <div>
-            <span className="sm-group-kicker">
-              {socketConnected ? 'Live Group Chat' : 'Group Chat'}
-            </span>
-            <h3>{activeGroup ? activeGroup.name : 'Select or Join a Group'}</h3>
+          <div className="sm-group-heading-meta">
+            <div className="sm-group-name-line">
+              <h3>{activeGroup ? activeGroup.name : 'Messages'}</h3>
+              <span
+                className={`sm-chat-status-dot ${socketConnected ? 'is-live' : ''}`}
+                title={socketConnected ? 'Connected' : 'Reconnecting'}
+              />
+            </div>
+            {activeGroup && (
+              <span className="sm-group-subtitle">
+                {members.length || activeGroup.member_count || 1} members
+                {activeGroup.is_private ? ' • Private' : ''}
+              </span>
+            )}
           </div>
         </div>
 
         <div className="sm-group-head-actions">
           {variant === 'sidebar' && groups.length > 1 && onSelectGroup && (
-            <select
-              className="sm-group-quick-select"
-              aria-label="Switch active group"
-              value={activeGroup?.id || ''}
-              onChange={(e) => onSelectGroup(e.target.value)}
-            >
-              {groups.map((g) => (
-                <option key={g.id} value={g.id}>
-                  {g.name}
-                </option>
-              ))}
-            </select>
+            <div className="sm-custom-select-wrap">
+              <button
+                type="button"
+                className={`sm-custom-select-trigger ${groupDropdownOpen ? 'is-open' : ''}`}
+                aria-haspopup="listbox"
+                aria-expanded={groupDropdownOpen}
+                aria-label="Switch active group"
+                onClick={() => setGroupDropdownOpen((prev) => !prev)}
+              >
+                <span>{activeGroup?.name || 'Select group'}</span>
+                <ChevronDown size={13} />
+              </button>
+
+              {groupDropdownOpen && (
+                <div className="sm-custom-select-menu" role="listbox" aria-label="Your groups">
+                  {groups.map((g) => {
+                    const isSelected = g.id === activeGroup?.id;
+                    return (
+                      <button
+                        key={g.id}
+                        type="button"
+                        role="option"
+                        aria-selected={isSelected}
+                        className={`sm-custom-select-option ${isSelected ? 'is-selected' : ''}`}
+                        onClick={() => {
+                          onSelectGroup(g.id);
+                          setGroupDropdownOpen(false);
+                        }}
+                      >
+                        <span className="sm-custom-opt-avatar">
+                          {(g.name || 'G').slice(0, 1).toUpperCase()}
+                        </span>
+                        <span className="sm-custom-opt-meta">
+                          <strong>
+                            {g.is_private && <Lock size={10} />} {g.name}
+                          </strong>
+                          <small>{g.member_count ?? 1} members</small>
+                        </span>
+                        {isSelected && <Check size={13} className="sm-custom-opt-check" />}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
           )}
           {activeGroup && (
             <button
               type="button"
               className="sm-group-members-toggle"
               aria-label={isExpandedChat ? 'Compact chat size' : 'Expand chat size'}
-              title={isExpandedChat ? 'Compact chat size' : 'Expand chat size'}
+              title={isExpandedChat ? 'Compact chat' : 'Expand chat'}
               onClick={() => setChatHeight(isExpandedChat ? defaultChatHeight : 460)}
             >
               {isExpandedChat ? <Minimize2 size={13} /> : <Maximize2 size={13} />}
@@ -393,7 +504,7 @@ export default function GroupsPanel({
                 }}
               >
                 <Shield size={14} />
-                <span>Members ({members.length || activeGroup.member_count || 0})</span>
+                <span>{members.length || activeGroup.member_count || 0}</span>
               </button>
               {isAdmin && (
                 <button
@@ -418,15 +529,14 @@ export default function GroupsPanel({
           <span>
             {activity.is_protected ? (
               <>
-                <ShieldCheck size={13} /> Protected Group
+                <ShieldCheck size={13} /> Protected
               </>
             ) : activity.will_auto_delete_if_inactive ? (
               <>
-                <Clock size={13} /> Send first message within{' '}
-                {activity.hours_remaining}h to keep group active
+                <Clock size={13} /> {activity.hours_remaining}h left to send first message
               </>
             ) : (
-              <>{activity.message_count} messages recorded</>
+              <>{activity.message_count} messages</>
             )}
           </span>
           {activeGroup.description && (
@@ -438,14 +548,14 @@ export default function GroupsPanel({
       {variant === 'full' && showSettings && isAdmin && activeGroup && (
         <form className="sm-group-members-drawer" onSubmit={handleSaveGroupSettings}>
           <div className="sm-members-drawer-head">
-            <strong>Edit Group Settings</strong>
+            <strong>Group Settings</strong>
             <button
               type="button"
               className="sm-exit-group-btn"
               onClick={() => onDeleteGroup?.(activeGroup.id)}
             >
               <Trash2 size={13} />
-              <span>Delete Group</span>
+              <span>Delete</span>
             </button>
           </div>
           <div className="sm-group-settings-fields">
@@ -457,7 +567,7 @@ export default function GroupsPanel({
             />
             <textarea
               rows={2}
-              placeholder="Group description"
+              placeholder="Description"
               value={editGroupDesc}
               onChange={(e) => setEditGroupDesc(e.target.value)}
             />
@@ -468,7 +578,7 @@ export default function GroupsPanel({
                   checked={editGroupPrivate}
                   onChange={(e) => setEditGroupPrivate(e.target.checked)}
                 />
-                <span>Private group</span>
+                <span>Private</span>
               </label>
               <label>
                 <input
@@ -476,11 +586,11 @@ export default function GroupsPanel({
                   checked={editGroupProtected}
                   onChange={(e) => setEditGroupProtected(e.target.checked)}
                 />
-                <span>Protected from auto-cleanup</span>
+                <span>Protected</span>
               </label>
             </div>
             <button type="submit" className="sm-btn-primary-sm">
-              Save Group Settings
+              Save Changes
             </button>
           </div>
         </form>
@@ -489,36 +599,72 @@ export default function GroupsPanel({
       {variant === 'full' && showMembers && activeGroup && (
         <div className="sm-group-members-drawer">
           <div className="sm-members-drawer-head">
-            <strong>Group Members ({members.length})</strong>
+            <strong>Members ({members.length})</strong>
             <button
               type="button"
               className="sm-exit-group-btn"
               onClick={() => onExitGroup?.(activeGroup.id)}
             >
               <LogOut size={13} />
-              <span>Exit Group</span>
+              <span>Leave</span>
             </button>
           </div>
 
           {isAdmin && (
             <form className="sm-add-member-row" onSubmit={handleAddMemberSubmit}>
               {addableFriends.length > 0 ? (
-                <select
-                  value={addMemberUserId}
-                  onChange={(e) => setAddMemberUserId(e.target.value)}
-                  aria-label="Select friend to add"
-                >
-                  <option value="">Add a friend to this group...</option>
-                  {addableFriends.map((f) => (
-                    <option key={f.friend_user_id} value={f.friend_user_id}>
-                      {f.name || f.username} (@{f.username})
-                    </option>
-                  ))}
-                </select>
+                <div className="sm-custom-select-wrap is-full">
+                  <button
+                    type="button"
+                    className={`sm-custom-select-trigger is-full ${
+                      addMemberDropdownOpen ? 'is-open' : ''
+                    }`}
+                    aria-haspopup="listbox"
+                    aria-expanded={addMemberDropdownOpen}
+                    onClick={() => setAddMemberDropdownOpen((prev) => !prev)}
+                  >
+                    <span>
+                      {selectedFriendToAdd
+                        ? `${selectedFriendToAdd.name || selectedFriendToAdd.username} (@${selectedFriendToAdd.username})`
+                        : 'Select friend to add...'}
+                    </span>
+                    <ChevronDown size={13} />
+                  </button>
+
+                  {addMemberDropdownOpen && (
+                    <div className="sm-custom-select-menu is-full" role="listbox">
+                      {addableFriends.map((f) => {
+                        const selected = addMemberUserId === f.friend_user_id;
+                        return (
+                          <button
+                            key={f.friend_user_id}
+                            type="button"
+                            role="option"
+                            aria-selected={selected}
+                            className={`sm-custom-select-option ${selected ? 'is-selected' : ''}`}
+                            onClick={() => {
+                              setAddMemberUserId(f.friend_user_id);
+                              setAddMemberDropdownOpen(false);
+                            }}
+                          >
+                            <span className="sm-custom-opt-avatar">
+                              {(f.name || f.username || 'F').slice(0, 1).toUpperCase()}
+                            </span>
+                            <span className="sm-custom-opt-meta">
+                              <strong>{f.name || f.username}</strong>
+                              <small>@{f.username}</small>
+                            </span>
+                            {selected && <Check size={13} className="sm-custom-opt-check" />}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
               ) : (
                 <input
                   type="text"
-                  placeholder="Enter user ID to add..."
+                  placeholder="User ID..."
                   value={addMemberUserId}
                   onChange={(e) => setAddMemberUserId(e.target.value)}
                 />
@@ -556,7 +702,7 @@ export default function GroupsPanel({
                           )
                         }
                       >
-                        {member.role === 'admin' ? 'Demote' : 'Make Admin'}
+                        {member.role === 'admin' ? 'Demote' : 'Admin'}
                       </button>
                       <button
                         type="button"
@@ -574,7 +720,7 @@ export default function GroupsPanel({
 
           {isAdmin && pendingRequests.length > 0 && (
             <div className="sm-join-requests-box">
-              <strong>Pending Join Requests ({pendingRequests.length})</strong>
+              <strong>Join Requests ({pendingRequests.length})</strong>
               <ul className="sm-members-list">
                 {pendingRequests.map((req) => (
                   <li key={req.request_id} className="sm-member-row">
@@ -619,7 +765,7 @@ export default function GroupsPanel({
 
       {!activeGroup ? (
         <p className="sm-group-empty-chat">
-          Join a group below or create a new group to start chatting in real time.
+          Join or create a group to start messaging.
         </p>
       ) : (
         <>
@@ -628,9 +774,7 @@ export default function GroupsPanel({
             style={{ height: `${chatHeight}px`, maxHeight: `${chatHeight}px` }}
           >
             {messages.length === 0 ? (
-              <p className="sm-group-empty-chat">
-                No messages yet. Say hello to start the conversation!
-              </p>
+              <p className="sm-group-empty-chat">No messages yet.</p>
             ) : (
               messages.map((msg) => {
                 const isOwn = msg.sender_id === currentUser?.id;
@@ -638,21 +782,26 @@ export default function GroupsPanel({
                 const isEditingThis = editingMsg?.id === msg.id;
 
                 return (
-                  <div key={msg.id} className="sm-group-msg-row">
-                    <div className="sm-group-msg-avatar">
-                      {(msg.sender_name || 'M').slice(0, 1).toUpperCase()}
-                    </div>
+                  <div
+                    key={msg.id}
+                    className={`sm-group-msg-row ${isOwn ? 'is-own' : 'is-other'}`}
+                  >
+                    {!isOwn && (
+                      <div className="sm-group-msg-avatar">
+                        {(msg.sender_name || 'M').slice(0, 1).toUpperCase()}
+                      </div>
+                    )}
                     <div className="sm-group-msg-content">
                       <div className="sm-group-msg-meta">
                         <span>
-                          {msg.sender_name}
-                          {msg.created_at ? ` • ${formatMessageTime(msg.created_at)}` : ''}
-                          {msg.is_edited ? ' (edited)' : ''}
+                          {isOwn ? 'You' : msg.sender_name}
+                          {msg.created_at ? ` · ${formatMessageTime(msg.created_at)}` : ''}
+                          {msg.is_edited ? ' · edited' : ''}
                         </span>
                         <div className="sm-msg-row-actions">
                           <button
                             type="button"
-                            aria-label="Reply to message"
+                            aria-label="Reply"
                             onClick={() => setReplyTo(msg)}
                           >
                             <CornerDownRight size={12} />
@@ -660,7 +809,7 @@ export default function GroupsPanel({
                           {isOwn && msg.content && (
                             <button
                               type="button"
-                              aria-label="Edit group message"
+                              aria-label="Edit message"
                               onClick={() =>
                                 setEditingMsg({ id: msg.id, content: msg.content })
                               }
@@ -671,7 +820,7 @@ export default function GroupsPanel({
                           {canDelete && onDeleteGroupMessage && (
                             <button
                               type="button"
-                              aria-label="Delete group message"
+                              aria-label="Delete message"
                               onClick={() => onDeleteGroupMessage(activeGroup.id, msg.id)}
                             >
                               <Trash2 size={12} />
@@ -682,7 +831,7 @@ export default function GroupsPanel({
 
                       {msg.reply_to_content && (
                         <div className="sm-msg-reply-quote">
-                          Replying to {msg.reply_to_sender_name || 'member'}:{' '}
+                          <span>{msg.reply_to_sender_name || 'Member'}:</span>{' '}
                           {msg.reply_to_content}
                         </div>
                       )}
@@ -713,12 +862,13 @@ export default function GroupsPanel({
                         msg.content && <div className="sm-group-bubble">{msg.content}</div>
                       )}
 
-                      <MessageMedia msg={msg} />
+                      <MessageMedia msg={msg} onOpenImage={openChatImageFullscreen} />
                     </div>
                   </div>
                 );
               })
             )}
+            <div ref={messagesEndRef} />
           </div>
 
           <div
@@ -729,7 +879,7 @@ export default function GroupsPanel({
             aria-valuemin={minChatHeight}
             aria-valuemax={maxChatHeight}
             aria-valuenow={chatHeight}
-            title="Drag to resize chat height (double-click to reset)"
+            title="Drag to resize chat height"
             className={`sm-chat-height-resizer ${isResizingChat ? 'is-active' : ''}`}
             onPointerDown={(e) => {
               e.preventDefault();
@@ -794,7 +944,11 @@ export default function GroupsPanel({
 
           {pendingMedia && (
             <div className="sm-pending-media-tray">
-              <MediaAttachmentPreview media={pendingMedia} onRemove={clearPendingMedia} />
+              <MediaAttachmentPreview
+                media={pendingMedia}
+                onPreview={openPendingImageFullscreen}
+                onRemove={clearPendingMedia}
+              />
             </div>
           )}
 
@@ -803,7 +957,7 @@ export default function GroupsPanel({
               ref={fileInputRef}
               type="file"
               accept="image/jpeg,image/png,image/webp,image/gif,.pdf,.doc,.docx,.xls,.xlsx,.txt,.zip"
-              aria-label="Attach group media"
+              aria-label="Attach media"
               className="sm-hidden-file-input"
               onChange={handleFileSelected}
             />
@@ -812,7 +966,7 @@ export default function GroupsPanel({
               <button
                 type="button"
                 className="sm-group-media-btn"
-                title="Attach Image or Document"
+                title="Attach image or file"
                 aria-label="Attach media"
                 onClick={() => fileInputRef.current?.click()}
               >
@@ -821,8 +975,8 @@ export default function GroupsPanel({
               <button
                 type="button"
                 className={`sm-group-media-btn ${showTagBar ? 'is-active' : ''}`}
-                title="Tag member"
-                aria-label="Tag group member"
+                title="Mention member"
+                aria-label="Mention group member"
                 onClick={() => setShowTagBar((prev) => !prev)}
               >
                 <AtSign size={15} />
@@ -841,31 +995,28 @@ export default function GroupsPanel({
             <button
               type="submit"
               className="sm-group-send-btn"
-              aria-label="Send group message"
+              aria-label="Send message"
               disabled={sending}
             >
               <Send size={15} />
             </button>
           </form>
-          <p className="sm-group-media-hint">
-            Supports images, PDFs, Office docs, TXT & ZIP up to 10 MB.
-          </p>
         </>
       )}
     </section>
   );
 
   const suggestedCard = (
-    <section className="sm-card sm-suggested-groups-card" aria-label="Discover Groups">
+    <section className="sm-card sm-suggested-groups-card" aria-label="Explore Groups">
       <div className="sm-suggested-head">
-        <h3>Discover Public Groups</h3>
+        <h3>{variant === 'full' ? 'Explore Groups' : 'Groups'}</h3>
         <button
           type="button"
           className="sm-suggested-create-btn"
           onClick={onOpenCreateGroup}
         >
           <Plus size={14} />
-          <span>New Group</span>
+          <span>New</span>
         </button>
       </div>
 
@@ -875,7 +1026,7 @@ export default function GroupsPanel({
             <Search size={14} />
             <input
               type="search"
-              placeholder="Search public groups..."
+              placeholder="Search groups..."
               value={groupSearchQuery}
               onChange={(e) => {
                 setGroupSearchQuery(e.target.value);
@@ -895,7 +1046,7 @@ export default function GroupsPanel({
           >
             <input
               type="text"
-              placeholder="Have a private group ID? Request to join..."
+              placeholder="Private group ID..."
               value={privateGroupIdInput}
               onChange={(e) => setPrivateGroupIdInput(e.target.value)}
             />
@@ -905,7 +1056,7 @@ export default function GroupsPanel({
       )}
 
       {suggestedGroups.length === 0 ? (
-        <p className="sm-group-empty-chat">No public groups found.</p>
+        <p className="sm-group-empty-chat">No groups found.</p>
       ) : (
         <ul className="sm-suggested-list">
           {suggestedGroups.map((group) => {
@@ -913,8 +1064,8 @@ export default function GroupsPanel({
             return (
               <li key={group.id} className="sm-suggested-row">
                 <div className="sm-suggested-info">
-                  <span className="sm-suggested-icon">
-                    <Users size={15} />
+                  <span className="sm-suggested-avatar">
+                    {(group.name || 'G').slice(0, 1).toUpperCase()}
                   </span>
                   <div>
                     <strong>{group.name}</strong>
@@ -925,10 +1076,10 @@ export default function GroupsPanel({
                   type="button"
                   className={`sm-join-btn ${isJoined ? 'is-joined' : ''}`}
                   onClick={() =>
-                    isJoined ? onExitGroup?.(group.id) : onJoinGroup?.(group.id)
+                    isJoined ? onSelectGroup?.(group.id) : onJoinGroup?.(group.id)
                   }
                 >
-                  {isJoined ? 'Joined' : 'Join'}
+                  {isJoined ? 'Open' : 'Join'}
                 </button>
               </li>
             );
@@ -938,51 +1089,73 @@ export default function GroupsPanel({
     </section>
   );
 
+  const lightbox = (
+    <ImageLightbox
+      isOpen={lightboxState.isOpen}
+      src={lightboxState.src}
+      caption={lightboxState.caption}
+      gallery={lightboxState.useGallery ? chatImageGallery : []}
+      currentIndex={lightboxState.index}
+      onChangeIndex={(nextIdx) =>
+        setLightboxState((prev) => ({ ...prev, index: nextIdx }))
+      }
+      onClose={() =>
+        setLightboxState((prev) => ({ ...prev, isOpen: false }))
+      }
+    />
+  );
+
   if (variant === 'full') {
     return (
-      <div className="sm-groups-full-layout">
-        <div className="sm-card sm-groups-switcher-card">
-          <div className="sm-groups-switcher-head">
-            <h2>Your Groups ({groups.length})</h2>
-            <button
-              type="button"
-              className="sm-btn-primary-sm"
-              onClick={onOpenCreateGroup}
-            >
-              <Plus size={14} />
-              <span>Create Group</span>
-            </button>
-          </div>
-          {groups.length === 0 ? (
-            <p className="sm-group-empty-chat">
-              You have not joined any groups yet.
-            </p>
-          ) : (
-            <div className="sm-groups-pill-list">
-              {groups.map((group) => (
-                <button
-                  key={group.id}
-                  type="button"
-                  className={`sm-group-pill ${
-                    activeGroup?.id === group.id ? 'is-active' : ''
-                  }`}
-                  onClick={() => onSelectGroup?.(group.id)}
-                >
-                  <strong>
-                    {group.is_private ? '🔒 ' : ''}
-                    {group.name}
-                  </strong>
-                  <span>
-                    {group.member_count ?? 1} members • {group.user_role || 'member'}
-                  </span>
-                </button>
-              ))}
+      <div className="sm-groups-workspace">
+        <div className="sm-groups-rail-col">
+          <div className="sm-card sm-groups-switcher-card">
+            <div className="sm-groups-switcher-head">
+              <h2>Chats ({groups.length})</h2>
+              <button
+                type="button"
+                className="sm-btn-primary-sm"
+                onClick={onOpenCreateGroup}
+              >
+                <Plus size={14} />
+                <span>New</span>
+              </button>
             </div>
-          )}
+            {groups.length === 0 ? (
+              <p className="sm-group-empty-chat">No conversations yet.</p>
+            ) : (
+              <div className="sm-groups-list-stack">
+                {groups.map((group) => (
+                  <button
+                    key={group.id}
+                    type="button"
+                    className={`sm-group-row-btn ${
+                      activeGroup?.id === group.id ? 'is-active' : ''
+                    }`}
+                    onClick={() => onSelectGroup?.(group.id)}
+                  >
+                    <span className="sm-group-row-avatar">
+                      {(group.name || 'G').slice(0, 1).toUpperCase()}
+                    </span>
+                    <span className="sm-group-row-meta">
+                      <strong>
+                        {group.is_private && <Lock size={11} />} {group.name}
+                      </strong>
+                      <span>
+                        {group.member_count ?? 1} members · {group.user_role || 'member'}
+                      </span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {suggestedCard}
         </div>
 
-        {chatCard}
-        {suggestedCard}
+        <div className="sm-groups-chat-col">{chatCard}</div>
+        {lightbox}
       </div>
     );
   }
@@ -991,6 +1164,7 @@ export default function GroupsPanel({
     <aside className="sm-right-sidebar">
       {chatCard}
       {suggestedCard}
+      {lightbox}
     </aside>
   );
 }

@@ -13,6 +13,7 @@ import Gropmessage_Router from "./routes/group_message.routes.js";
 import GroupRouter from "./routes/groups.routes.js";
 import LikesRouter from "./routes/likes.routes.js";
 import PostRoutes from "./routes/post.routes.js";
+import SparkRouter from "./routes/spark.routes.js";
 import UserRoutes from "./routes/user.routes.js";
 import { initGroupSocket } from "./scokets/groups.scokets.js";
 import { setupSwagger } from "./swagger_ui/swagger.js";
@@ -53,6 +54,7 @@ app.use("/v1", FriendsRouter);
 app.use("/v1", LikesRouter);
 app.use("/v1/groups", GroupRouter);
 app.use("/v1/group-messages", Gropmessage_Router);
+app.use("/v1/sparks", SparkRouter);
 
 app.use((err, req, res, next) => {
   if (

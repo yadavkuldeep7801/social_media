@@ -4,6 +4,7 @@ import friendsReducer from './slices/friendsSlice';
 import groupMessagesReducer from './slices/groupMessagesSlice';
 import groupsReducer from './slices/groupsSlice';
 import postsReducer from './slices/postsSlice';
+import sparkReducer from './slices/sparkSlice';
 import uiReducer from './slices/uiSlice';
 
 const appReducer = combineReducers({
@@ -12,6 +13,7 @@ const appReducer = combineReducers({
   friends: friendsReducer,
   groups: groupsReducer,
   groupMessages: groupMessagesReducer,
+  spark: sparkReducer,
   ui: uiReducer,
 });
 

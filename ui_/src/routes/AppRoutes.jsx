@@ -7,6 +7,7 @@ import FriendsPage from '../pages/FriendsPage';
 import GroupsPage from '../pages/GroupsPage';
 import ProfilePage from '../pages/ProfilePage';
 import SettingsPage from '../pages/SettingsPage';
+import SparkPage from '../pages/SparkPage';
 import ProtectedRoute from './ProtectedRoute';
 import PublicOnlyRoute from './PublicOnlyRoute';
 
@@ -24,6 +25,7 @@ export default function AppRoutes() {
           <Route path={APP_ROUTES.ROOT} element={<Navigate to={APP_ROUTES.FEED} replace />} />
           <Route path={APP_ROUTES.FEED} element={<FeedPage />} />
           <Route path={APP_ROUTES.FRIENDS} element={<FriendsPage />} />
+          <Route path={APP_ROUTES.SPARK} element={<SparkPage />} />
           <Route path={APP_ROUTES.GROUPS} element={<GroupsPage />} />
           <Route path={APP_ROUTES.GROUP_DETAIL()} element={<GroupsPage />} />
           <Route path={APP_ROUTES.MESSAGES} element={<GroupsPage />} />
