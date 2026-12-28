@@ -1,11 +1,12 @@
-import { Flame, Home, MessageSquare, PlusCircle, Users, UsersRound } from 'lucide-react';
+import { Home, MessageSquare, PlusCircle, Users, UsersRound } from 'lucide-react';
+import SparkLogo from '../Layout/SparkLogo';
 import './BottomDock.css';
 
 const DOCK_ITEMS = [
   { id: 'feed', label: 'Feed', icon: Home },
   { id: 'friends', label: 'Friends', icon: Users },
   { id: 'create', label: 'Create', icon: PlusCircle },
-  { id: 'spark', label: 'Spark', icon: Flame },
+  { id: 'spark', label: 'Spark', icon: SparkLogo },
   { id: 'groups', label: 'Groups', icon: UsersRound },
   { id: 'messages', label: 'Messages', icon: MessageSquare },
 ];

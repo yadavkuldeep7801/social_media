@@ -8,6 +8,7 @@ import {
   UserPlus,
   X,
 } from 'lucide-react';
+import UserAvatar from '../Layout/UserAvatar';
 import './FriendsPanel.css';
 
 export default function FriendsPanel({
@@ -112,12 +113,13 @@ export default function FriendsPanel({
                   return (
                     <li key={person.id} className="sm-friend-tile">
                       <div className="sm-friend-tile-info">
-                        <span
-                          className={`sm-friend-dot ${
-                            status === 'accepted' ? 'is-online' : ''
-                          }`}
+                        <UserAvatar
+                          name={person.name || person.username}
+                          avatarUrl={person.avatar_url}
+                          size={36}
+                          isOnline={status === 'accepted' ? onlineUserIds.includes(person.id) : null}
                         />
-                        <div>
+                        <div className="sm-friend-tile-text">
                           <strong>{person.name}</strong>
                           <span>@{person.username}</span>
                         </div>
@@ -232,12 +234,13 @@ export default function FriendsPanel({
                   return (
                   <li key={friend.friendship_id || friend.friend_user_id} className="sm-friend-tile">
                     <div className="sm-friend-tile-info">
-                      <span
-                        className={`sm-friend-dot ${
-                          isFriendOnline ? 'is-online' : 'is-offline'
-                        }`}
+                      <UserAvatar
+                        name={friend.name || friend.username}
+                        avatarUrl={friend.avatar_url}
+                        size={36}
+                        isOnline={isFriendOnline}
                       />
-                      <div>
+                      <div className="sm-friend-tile-text">
                         <strong>{friend.name || friend.username}</strong>
                         <span>
                           @{friend.username} • {isFriendOnline ? 'Online' : 'Offline'}
@@ -296,8 +299,12 @@ export default function FriendsPanel({
                   {incomingPending.map((req) => (
                     <li key={req.friendship_id} className="sm-friend-tile">
                       <div className="sm-friend-tile-info">
-                        <span className="sm-friend-dot" />
-                        <div>
+                        <UserAvatar
+                          name={req.name || req.username}
+                          avatarUrl={req.avatar_url}
+                          size={36}
+                        />
+                        <div className="sm-friend-tile-text">
                           <strong>{req.name || req.username}</strong>
                           <span>@{req.username}</span>
                         </div>
@@ -347,8 +354,12 @@ export default function FriendsPanel({
                   {outgoingPending.map((req) => (
                     <li key={req.friendship_id} className="sm-friend-tile">
                       <div className="sm-friend-tile-info">
-                        <span className="sm-friend-dot" />
-                        <div>
+                        <UserAvatar
+                          name={req.name || req.username}
+                          avatarUrl={req.avatar_url}
+                          size={36}
+                        />
+                        <div className="sm-friend-tile-text">
                           <strong>{req.name || req.username}</strong>
                           <span>@{req.username}</span>
                         </div>
@@ -386,8 +397,12 @@ export default function FriendsPanel({
                 {filteredBlocked.map((person) => (
                   <li key={person.friendship_id} className="sm-friend-tile">
                     <div className="sm-friend-tile-info">
-                      <span className="sm-friend-dot" />
-                      <div>
+                      <UserAvatar
+                        name={person.name || person.username}
+                        avatarUrl={person.avatar_url}
+                        size={36}
+                      />
+                      <div className="sm-friend-tile-text">
                         <strong>{person.name || person.username}</strong>
                         <span>@{person.username}</span>
                       </div>

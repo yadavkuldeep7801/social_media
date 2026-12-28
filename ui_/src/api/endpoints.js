@@ -4,6 +4,8 @@ export const API_ENDPOINTS = {
     LOGIN: '/user/auth/login',
     LOGOUT: '/user/auth/logout',
     ME: '/user/auth/me',
+    UPDATE_PROFILE: '/user/profile',
+    UPLOAD_AVATAR: '/user/profile/avatar',
   },
   POSTS: {
     GET_ALL: '/users/post',

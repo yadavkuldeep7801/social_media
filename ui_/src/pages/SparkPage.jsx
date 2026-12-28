@@ -5,7 +5,6 @@ import {
   ChevronDown,
   ChevronUp,
   Expand,
-  Flame,
   Heart,
   MessageCircle,
   Music2,
@@ -24,6 +23,8 @@ import {
 import { useDispatch, useSelector } from 'react-redux';
 import { resolveMediaUrl } from '../api/AxiosClient';
 import ImageLightbox from '../components/Layout/ImageLightbox';
+import SparkLogo from '../components/Layout/SparkLogo';
+import UserAvatar from '../components/Layout/UserAvatar';
 import { selectAuthUser } from '../store/slices/authSlice';
 import {
   addSparkComment,
@@ -287,7 +288,7 @@ export default function SparkPage() {
       <div className="sm-spark-header">
         <div className="sm-spark-title">
           <span className="sm-spark-flame">
-            <Flame size={17} />
+            <SparkLogo size={20} />
           </span>
           <div>
             <h2>Spark</h2>
@@ -343,7 +344,9 @@ export default function SparkPage() {
         </div>
       ) : reels.length === 0 ? (
         <div className="sm-card sm-spark-empty-state">
-          <Flame size={28} />
+          <span className="sm-spark-empty-emblem">
+            <SparkLogo size={42} />
+          </span>
           <h3>No Spark Reels Yet</h3>
           <p>
             {isMobileView
@@ -448,9 +451,12 @@ export default function SparkPage() {
 
                   <div className="sm-spark-overlay-bottom">
                     <div className="sm-spark-creator-row">
-                      <span className="sm-spark-creator-avatar">
-                        {reel.authorName.slice(0, 1).toUpperCase()}
-                      </span>
+                      <UserAvatar
+                        name={reel.authorName}
+                        avatarUrl={reel.authorAvatarUrl}
+                        size={36}
+                        ring
+                      />
                       <div>
                         <strong>{reel.authorName}</strong>
                         <span>@{reel.authorUsername}</span>
@@ -641,9 +647,16 @@ export default function SparkPage() {
                               (c.user_id === user.id || reel.user_id === user.id);
                             return (
                               <li key={c.id} className="sm-spark-comment-row">
-                                <span>
-                                  <strong>@{c.authorUsername}</strong> {c.content}
-                                </span>
+                                <div className="sm-spark-comment-author">
+                                  <UserAvatar
+                                    name={c.authorName || c.authorUsername}
+                                    avatarUrl={c.authorAvatarUrl}
+                                    size={22}
+                                  />
+                                  <span>
+                                    <strong>@{c.authorUsername}</strong> {c.content}
+                                  </span>
+                                </div>
                                 {canDel && (
                                   <button
                                     type="button"
@@ -698,10 +711,10 @@ export default function SparkPage() {
           onClick={resetUploadSheet}
         >
           <div className="sm-modal-card" onClick={(e) => e.stopPropagation()}>
-            <div className="sm-modal-head">
-              <div className="sm-modal-title-row">
-                <span className="sm-modal-icon">
-                  <Flame size={18} />
+            <div className="sm-modal-head sm-spark-modal-head">
+              <div className="sm-spark-modal-brand">
+                <span className="sm-modal-icon sm-spark-modal-icon">
+                  <SparkLogo size={24} />
                 </span>
                 <div>
                   <h2>Upload Spark</h2>
@@ -710,7 +723,7 @@ export default function SparkPage() {
               </div>
               <button
                 type="button"
-                className="sm-modal-close"
+                className="sm-modal-close sm-spark-modal-close"
                 aria-label="Close upload"
                 onClick={resetUploadSheet}
               >

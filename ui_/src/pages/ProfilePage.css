@@ -11,16 +11,21 @@
   gap: 0.9rem;
 }
 
-.sm-profile-badge {
-  width: 56px;
-  height: 56px;
+.sm-profile-avatar-btn {
+  background: none;
+  border: none;
+  padding: 0;
   border-radius: 50%;
-  background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
-  color: #ffffff;
+  cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
+}
+
+.sm-profile-hero-identity {
+  min-width: 0;
+  flex: 1;
 }
 
 .sm-profile-hero-top h2 {
@@ -34,15 +39,36 @@
   color: #9ca3af;
 }
 
-.sm-private-pill {
+.sm-profile-hero-actions {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.55rem;
   margin-left: auto;
+}
+
+.sm-profile-edit-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.78rem;
+  padding: 0.44rem 0.78rem;
+}
+
+.sm-profile-editor-drawer {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.sm-private-pill {
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
   padding: 0.25rem 0.65rem;
   border-radius: 9999px;
-  background-color: rgba(59, 130, 246, 0.14);
-  border: 1px solid rgba(59, 130, 246, 0.32);
+  background-color: var(--sm-accent-soft, rgba(59, 130, 246, 0.14));
+  border: 1px solid var(--sm-accent-border, rgba(59, 130, 246, 0.32));
   color: #93c5fd;
   font-size: 0.74rem;
 }

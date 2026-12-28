@@ -1,11 +1,13 @@
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
 import GroupMessageClient from '../../service/GroupMessageClient';
+import { updateUserProfile } from './authSlice';
 
 const normalizeMessage = (msg) => ({
   id: msg.id,
   group_id: msg.group_id,
   sender_id: msg.sender_id,
   sender_name: msg.sender_name || msg.senderName || 'Member',
+  sender_avatar_url: msg.sender_avatar_url || msg.senderAvatarUrl || null,
   content: msg.content ?? '',
   message_type: msg.message_type || 'text',
   media_url: msg.media_url || null,
@@ -67,6 +69,7 @@ export const sendGroupMessage = createAsyncThunk(
       const created = normalizeMessage({
         ...res?.data,
         sender_name: authUser?.name || authUser?.username || 'You',
+        sender_avatar_url: authUser?.avatar_url || null,
       });
       return created;
     } catch (err) {
@@ -92,6 +95,7 @@ export const sendTaggedGroupMessage = createAsyncThunk(
       return normalizeMessage({
         ...res?.data,
         sender_name: authUser?.name || authUser?.username || 'You',
+        sender_avatar_url: authUser?.avatar_url || null,
       });
     } catch (err) {
       return rejectWithValue(err?.message || 'Failed to send tagged message');
@@ -243,6 +247,18 @@ const groupMessagesSlice = createSlice({
         state.messagesByGroupId[groupId] = state.messagesByGroupId[groupId].filter(
           (m) => m.id !== messageId
         );
+      })
+      .addCase(updateUserProfile.fulfilled, (state, action) => {
+        const updated = action.payload?.user;
+        if (!updated?.id) return;
+        Object.values(state.messagesByGroupId).forEach((messages) => {
+          messages.forEach((msg) => {
+            if (msg.sender_id === updated.id) {
+              msg.sender_name = updated.name;
+              msg.sender_avatar_url = updated.avatar_url || null;
+            }
+          });
+        });
       });
   },
 });

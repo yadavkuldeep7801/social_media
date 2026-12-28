@@ -1,7 +1,11 @@
 import { useEffect, useState } from 'react';
-import { Lock, Mail, User } from 'lucide-react';
+import { Lock, Mail, Pencil, X } from 'lucide-react';
 import { useDispatch, useSelector } from 'react-redux';
+import { resolveMediaUrl } from '../api/AxiosClient';
 import Feed from '../components/Feed/Feed';
+import ImageLightbox from '../components/Layout/ImageLightbox';
+import ProfileIdentityEditor from '../components/Layout/ProfileIdentityEditor';
+import UserAvatar from '../components/Layout/UserAvatar';
 import { selectAuthUser } from '../store/slices/authSlice';
 import {
   createComment,
@@ -21,6 +25,7 @@ import './ProfilePage.css';
 export default function ProfilePage() {
   const dispatch = useDispatch();
   const user = useSelector(selectAuthUser);
+  const socketConnected = useSelector((state) => state.groupMessages.socketConnected);
   const {
     items: allPosts,
     userPosts,
@@ -32,6 +37,8 @@ export default function ProfilePage() {
   } = useSelector((state) => state.posts);
 
   const [tab, setTab] = useState('posts');
+  const [editingProfile, setEditingProfile] = useState(false);
+  const [avatarLightboxOpen, setAvatarLightboxOpen] = useState(false);
 
   useEffect(() => {
     if (!user?.id) return;
@@ -45,23 +52,53 @@ export default function ProfilePage() {
       : allPosts.filter((p) => p.user_id === user?.id);
 
   const shownPosts = tab === 'liked' ? likedPosts : myPosts;
+  const resolvedAvatar = resolveMediaUrl(user?.avatar_url);
 
   return (
     <div className="sm-profile-page">
       <section className="sm-card sm-profile-hero">
         <div className="sm-profile-hero-top">
-          <div className="sm-profile-badge">
-            <User size={26} />
-          </div>
-          <div>
+          <button
+            type="button"
+            className="sm-profile-avatar-btn"
+            aria-label={resolvedAvatar ? 'View profile avatar full screen' : 'Profile avatar'}
+            onClick={() => {
+              if (resolvedAvatar) {
+                setAvatarLightboxOpen(true);
+              } else {
+                setEditingProfile(true);
+              }
+            }}
+          >
+            <UserAvatar
+              name={user?.name || 'Member'}
+              avatarUrl={user?.avatar_url}
+              size={68}
+              isOnline={socketConnected}
+              ring
+            />
+          </button>
+
+          <div className="sm-profile-hero-identity">
             <h2>{user?.name || 'Member'}</h2>
             <p className="sm-profile-handle">@{user?.username}</p>
           </div>
-          {user?.is_private && (
-            <span className="sm-private-pill">
-              <Lock size={12} /> Private Profile
-            </span>
-          )}
+
+          <div className="sm-profile-hero-actions">
+            {user?.is_private && (
+              <span className="sm-private-pill">
+                <Lock size={12} /> Private Profile
+              </span>
+            )}
+            <button
+              type="button"
+              className="sm-btn-ghost sm-profile-edit-btn"
+              onClick={() => setEditingProfile((prev) => !prev)}
+            >
+              {editingProfile ? <X size={14} /> : <Pencil size={14} />}
+              <span>{editingProfile ? 'Close Editor' : 'Edit Profile'}</span>
+            </button>
+          </div>
         </div>
 
         {user?.bio && <p className="sm-profile-bio">{user.bio}</p>}
@@ -71,7 +108,24 @@ export default function ProfilePage() {
             <Mail size={14} /> {user?.email}
           </span>
         </div>
+
+        {editingProfile && (
+          <div className="sm-profile-editor-drawer">
+            <ProfileIdentityEditor
+              user={user}
+              onSaved={() => setEditingProfile(false)}
+              onCancel={() => setEditingProfile(false)}
+            />
+          </div>
+        )}
       </section>
+
+      <ImageLightbox
+        isOpen={avatarLightboxOpen}
+        src={resolvedAvatar}
+        caption={user?.name || 'Profile avatar'}
+        onClose={() => setAvatarLightboxOpen(false)}
+      />
 
       <div className="sm-profile-tabs" role="tablist">
         <button

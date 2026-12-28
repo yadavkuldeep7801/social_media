@@ -376,6 +376,25 @@
   font-size: 0.78rem;
 }
 
+.sm-member-identity {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-width: 0;
+  flex: 1;
+}
+
+.sm-member-identity-text {
+  min-width: 0;
+}
+
+.sm-member-identity-text strong,
+.sm-member-identity-text span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .sm-member-row strong {
   display: block;
   color: #f3f4f6;

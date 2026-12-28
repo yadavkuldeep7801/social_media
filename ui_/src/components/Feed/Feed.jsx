@@ -11,7 +11,7 @@ import {
   ThumbsDown,
   Trash2,
 } from 'lucide-react';
-import { resolveMediaUrl } from '../../api/AxiosClient';
+import UserAvatar from '../Layout/UserAvatar';
 import './Feed.css';
 
 function formatRelativeTime(dateInput) {
@@ -26,58 +26,7 @@ function formatRelativeTime(dateInput) {
 }
 
 function AuthorAvatar({ name, avatarUrl }) {
-  const safeAvatar = resolveMediaUrl(avatarUrl);
-  const palette = {
-    Kunal: { shirt: '#3B82F6', female: false },
-    Ankita: { shirt: '#10B981', female: true },
-    Tamali: { shirt: '#7C3AED', female: true },
-    Guru: { shirt: '#2563EB', female: false },
-  };
-  const style = palette[name] || { shirt: '#3B82F6', female: false };
-
-  return (
-    <div className="sm-feed-avatar-wrap">
-      <div className="sm-feed-avatar">
-        {safeAvatar ? (
-          <img
-            src={safeAvatar}
-            alt={name}
-            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-          />
-        ) : (
-          <svg viewBox="0 0 100 100" width="100%" height="100%" aria-hidden="true">
-            {style.female && (
-              <path
-                d="M24 46 C24 18, 76 18, 76 46 L80 82 C68 86, 32 86, 20 82 Z"
-                fill="#1E2430"
-              />
-            )}
-            <path d="M16 100 C16 75, 84 75, 84 100 Z" fill={style.shirt} />
-            <rect x="41" y="60" width="18" height="20" rx="6" fill="#F1C27D" />
-            <circle cx="50" cy="44" r="21" fill="#F1C27D" />
-            <path
-              d={
-                style.female
-                  ? 'M29 42 C30 22, 70 22, 71 42 C64 30, 46 28, 29 42 Z'
-                  : 'M28 40 C28 19, 72 19, 72 40 C66 28, 34 28, 28 40 Z'
-              }
-              fill="#111827"
-            />
-            <circle cx="42.5" cy="43" r="2.3" fill="#111827" />
-            <circle cx="57.5" cy="43" r="2.3" fill="#111827" />
-            <path
-              d="M43.5 53 Q50 58 56.5 53"
-              stroke="#111827"
-              strokeWidth="2.2"
-              fill="none"
-              strokeLinecap="round"
-            />
-          </svg>
-        )}
-      </div>
-      <span className="sm-feed-status-dot" />
-    </div>
-  );
+  return <UserAvatar name={name} avatarUrl={avatarUrl} size={40} isOnline />;
 }
 
 function RichPostText({ text, onHashtagClick }) {
@@ -478,6 +427,11 @@ export default function Feed({
                             ) : (
                               <>
                                 <div className="sm-comment-body">
+                                  <UserAvatar
+                                    name={comment.authorName || comment.authorUsername}
+                                    avatarUrl={comment.avatar_url}
+                                    size={22}
+                                  />
                                   <strong>@{comment.authorUsername}</strong>
                                   <span>{comment.content}</span>
                                 </div>
@@ -547,6 +501,11 @@ export default function Feed({
                               {replies.map((reply) => (
                                 <li key={reply.id} className="sm-comment-item is-reply">
                                   <div className="sm-comment-body">
+                                    <UserAvatar
+                                      name={reply.authorName || reply.authorUsername}
+                                      avatarUrl={reply.avatar_url}
+                                      size={20}
+                                    />
                                     <strong>@{reply.authorUsername}</strong>
                                     <span>{reply.content}</span>
                                   </div>

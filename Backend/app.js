@@ -57,10 +57,14 @@ app.use("/v1/group-messages", Gropmessage_Router);
 app.use("/v1/sparks", SparkRouter);
 
 app.use((err, req, res, next) => {
-  if (
-    err instanceof multer.MulterError ||
-    err.message === "Unsupported file type."
-  ) {
+  if (err instanceof multer.MulterError) {
+    const message =
+      err.code === "LIMIT_FILE_SIZE"
+        ? "File exceeds the maximum allowed upload size limit."
+        : err.message;
+    return res.status(400).json({ success: false, message });
+  }
+  if (err?.message === "Unsupported file type.") {
     return res.status(400).json({ success: false, message: err.message });
   }
   next(err);

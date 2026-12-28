@@ -66,6 +66,21 @@ export const signupUser = createAsyncThunk(
   }
 );
 
+export const updateUserProfile = createAsyncThunk(
+  'auth/updateUserProfile',
+  async (payload, { rejectWithValue }) => {
+    try {
+      const res = await AuthApiClient.updateProfile(payload);
+      return {
+        user: res?.data || null,
+        message: res?.message || 'Profile updated successfully',
+      };
+    } catch (err) {
+      return rejectWithValue(err?.message || 'Unable to update profile');
+    }
+  }
+);
+
 export const logoutUser = createAsyncThunk('auth/logoutUser', async () => {
   try {
     await AuthApiClient.logout();
@@ -80,6 +95,7 @@ const initialState = {
   isAuthenticated: false,
   initialized: false,
   loading: false,
+  updatingProfile: false,
   error: null,
   fieldErrors: null,
   lastMessage: null,
@@ -155,11 +171,28 @@ const authSlice = createSlice({
         state.error = action.payload?.message || 'Unable to create account';
         state.fieldErrors = action.payload?.fieldErrors || null;
       })
+      .addCase(updateUserProfile.pending, (state) => {
+        state.updatingProfile = true;
+        state.error = null;
+      })
+      .addCase(updateUserProfile.fulfilled, (state, action) => {
+        state.updatingProfile = false;
+        if (action.payload?.user) {
+          state.user = action.payload.user;
+        }
+        state.lastMessage = action.payload?.message || 'Profile updated successfully';
+        state.error = null;
+      })
+      .addCase(updateUserProfile.rejected, (state, action) => {
+        state.updatingProfile = false;
+        state.error = action.payload || 'Unable to update profile';
+      })
       .addCase(logoutUser.fulfilled, (state) => {
         state.user = null;
         state.isAuthenticated = false;
         state.initialized = true;
         state.loading = false;
+        state.updatingProfile = false;
         state.error = null;
         state.fieldErrors = null;
         state.lastMessage = null;
@@ -173,6 +206,7 @@ export const selectAuthUser = (state) => state.auth.user;
 export const selectIsAuthenticated = (state) => state.auth.isAuthenticated;
 export const selectAuthInitialized = (state) => state.auth.initialized;
 export const selectAuthLoading = (state) => state.auth.loading;
+export const selectUpdatingProfile = (state) => state.auth.updatingProfile;
 export const selectAuthError = (state) => state.auth.error;
 
 export default authSlice.reducer;

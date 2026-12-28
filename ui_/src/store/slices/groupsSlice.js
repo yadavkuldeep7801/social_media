@@ -2,6 +2,7 @@ import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
 import GroupApiClient from '../../service/GroupApiClient';
 import GroupMessageClient from '../../service/GroupMessageClient';
 import MemberClient from '../../service/MemberClient';
+import { updateUserProfile } from './authSlice';
 
 export const fetchUserGroups = createAsyncThunk(
   'groups/fetchUserGroups',
@@ -330,6 +331,18 @@ const groupsSlice = createSlice({
       .addCase(fetchGroupActivity.fulfilled, (state, action) => {
         const { groupId, activity } = action.payload;
         state.activityByGroupId[groupId] = activity;
+      })
+      .addCase(updateUserProfile.fulfilled, (state, action) => {
+        const updated = action.payload?.user;
+        if (!updated?.id) return;
+        Object.values(state.membersByGroupId).forEach((members) => {
+          members.forEach((m) => {
+            if (m.user_id === updated.id) {
+              m.name = updated.name;
+              m.avatar_url = updated.avatar_url || null;
+            }
+          });
+        });
       });
   },
 });

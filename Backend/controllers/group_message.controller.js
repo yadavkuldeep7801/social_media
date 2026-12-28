@@ -162,6 +162,8 @@ export const Membersendmessage = async (req, res) => {
       id: messageId,
       group_id: groupId,
       sender_id: userId,
+      sender_name: req.user?.name || req.user?.username || "Member",
+      sender_avatar_url: req.user?.avatar_url || null,
       content: trimmedContent,
       message_type,
       media_url: cleanMediaUrl,
@@ -283,6 +285,8 @@ export const MemberTagtomembers = async (req, res) => {
       id: messageId,
       group_id: groupId,
       sender_id: userId,
+      sender_name: req.user?.name || req.user?.username || "Member",
+      sender_avatar_url: req.user?.avatar_url || null,
       content: trimmedContent,
       message_type: "text",
       tagged_user_ids: verifiedIds,
@@ -465,6 +469,7 @@ export const GetGroupMessages = async (req, res) => {
         gm.media_url, gm.tagged_user_ids, gm.reply_to_id, gm.is_edited, 
         gm.created_at, gm.updated_at,
         u.name AS sender_name,
+        u.avatar_url AS sender_avatar_url,
         parent.content AS reply_to_content,
         parent_user.name AS reply_to_sender_name
       FROM \`group_messages\` gm

@@ -1,60 +1,6 @@
 import { Hash, Plus } from 'lucide-react';
-import { resolveMediaUrl } from '../../api/AxiosClient';
+import UserAvatar from '../Layout/UserAvatar';
 import './ProfileSidebar.css';
-
-function FriendAvatar({
-  name,
-  avatarUrl,
-  shirt = '#3B82F6',
-  female = false,
-  isOnline = true,
-}) {
-  const safeAvatar = resolveMediaUrl(avatarUrl);
-  return (
-    <div className="sm-sidebar-avatar">
-      {safeAvatar ? (
-        <img
-          src={safeAvatar}
-          alt={name}
-          style={{ width: '100%', height: '100%', borderRadius: '50%', objectFit: 'cover' }}
-        />
-      ) : (
-        <svg viewBox="0 0 100 100" width="100%" height="100%" aria-hidden="true">
-          {female && (
-            <path
-              d="M24 46 C24 18, 76 18, 76 46 L80 82 C68 86, 32 86, 20 82 Z"
-              fill="#1E2430"
-            />
-          )}
-          <path d="M16 100 C16 75, 84 75, 84 100 Z" fill={shirt} />
-          <rect x="41" y="60" width="18" height="20" rx="6" fill="#F1C27D" />
-          <circle cx="50" cy="44" r="21" fill="#F1C27D" />
-          <path
-            d={
-              female
-                ? 'M29 42 C30 22, 70 22, 71 42 C64 30, 46 28, 29 42 Z'
-                : 'M28 40 C28 19, 72 19, 72 40 C66 28, 34 28, 28 40 Z'
-            }
-            fill="#111827"
-          />
-          <circle cx="42.5" cy="43" r="2.3" fill="#111827" />
-          <circle cx="57.5" cy="43" r="2.3" fill="#111827" />
-          <path
-            d="M43.5 53 Q50 58 56.5 53"
-            stroke="#111827"
-            strokeWidth="2.2"
-            fill="none"
-            strokeLinecap="round"
-          />
-        </svg>
-      )}
-      <span
-        className={`sm-sidebar-status-dot ${isOnline ? 'is-online' : 'is-offline'}`}
-        title={`${name} is ${isOnline ? 'online' : 'offline'}`}
-      />
-    </div>
-  );
-}
 
 export default function ProfileSidebar({
   user,
@@ -87,7 +33,13 @@ export default function ProfileSidebar({
           }}
           style={onOpenProfile ? { cursor: 'pointer' } : undefined}
         >
-          <FriendAvatar name={displayName} avatarUrl={user?.avatar_url} shirt="#3B82F6" />
+          <UserAvatar
+            name={displayName}
+            avatarUrl={user?.avatar_url}
+            size={44}
+            isOnline
+            ring
+          />
           <div className="sm-profile-meta">
             <h2>{displayName}</h2>
             <p>{displayHandle}</p>
@@ -134,10 +86,10 @@ export default function ProfileSidebar({
                     className="sm-online-friend-btn"
                     onClick={() => onSelectFriend?.(friend)}
                   >
-                    <FriendAvatar
+                    <UserAvatar
                       name={friend.name || friend.username}
                       avatarUrl={friend.avatar_url}
-                      shirt="#3B82F6"
+                      size={36}
                       isOnline={friendOnline}
                     />
                     <span className="sm-friend-text">

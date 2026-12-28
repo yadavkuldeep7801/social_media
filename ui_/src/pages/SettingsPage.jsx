@@ -1,5 +1,6 @@
 import { Bell, Check, Lock, Mail, Palette, ShieldCheck, Trash2, User } from 'lucide-react';
 import { useDispatch, useSelector } from 'react-redux';
+import ProfileIdentityEditor from '../components/Layout/ProfileIdentityEditor';
 import GroupMessageClient from '../service/GroupMessageClient';
 import { selectAuthUser } from '../store/slices/authSlice';
 import {
@@ -104,6 +105,20 @@ export default function SettingsPage() {
         <div className="sm-settings-head">
           <span className="sm-settings-icon">
             <User size={18} />
+          </span>
+          <div>
+            <h2>Profile Name &amp; Avatar</h2>
+            <p>Configure how your name and avatar appear across posts, groups, and Spark.</p>
+          </div>
+        </div>
+
+        <ProfileIdentityEditor user={user} compact />
+      </section>
+
+      <section className="sm-card sm-settings-card">
+        <div className="sm-settings-head">
+          <span className="sm-settings-icon">
+            <ShieldCheck size={18} />
           </span>
           <div>
             <h2>Account &amp; Security</h2>

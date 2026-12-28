@@ -27,6 +27,7 @@ import {
 import { resolveMediaUrl } from '../../api/AxiosClient';
 import groupSocketClient from '../../service/groupSocketClient';
 import ImageLightbox from '../Layout/ImageLightbox';
+import UserAvatar from '../Layout/UserAvatar';
 import './GroupsPanel.css';
 
 function formatMessageTime(dateInput) {
@@ -681,14 +682,21 @@ export default function GroupsPanel({
               const isSelf = member.user_id === currentUser?.id;
               return (
                 <li key={member.user_id || member.member_id} className="sm-member-row">
-                  <div>
-                    <strong>
-                      {member.name || member.username}
-                      {isSelf ? ' (You)' : ''}
-                    </strong>
-                    <span>
-                      @{member.username || 'member'} • {member.role}
-                    </span>
+                  <div className="sm-member-identity">
+                    <UserAvatar
+                      name={member.name || member.username}
+                      avatarUrl={member.avatar_url}
+                      size={28}
+                    />
+                    <div className="sm-member-identity-text">
+                      <strong>
+                        {member.name || member.username}
+                        {isSelf ? ' (You)' : ''}
+                      </strong>
+                      <span>
+                        @{member.username || 'member'} • {member.role}
+                      </span>
+                    </div>
                   </div>
                   {isAdmin && !isSelf && (
                     <div className="sm-member-row-actions">
@@ -724,9 +732,16 @@ export default function GroupsPanel({
               <ul className="sm-members-list">
                 {pendingRequests.map((req) => (
                   <li key={req.request_id} className="sm-member-row">
-                    <div>
-                      <strong>{req.name || req.username}</strong>
-                      <span>@{req.username}</span>
+                    <div className="sm-member-identity">
+                      <UserAvatar
+                        name={req.name || req.username}
+                        avatarUrl={req.avatar_url}
+                        size={28}
+                      />
+                      <div className="sm-member-identity-text">
+                        <strong>{req.name || req.username}</strong>
+                        <span>@{req.username}</span>
+                      </div>
                     </div>
                     <div className="sm-member-row-actions">
                       <button
@@ -780,6 +795,10 @@ export default function GroupsPanel({
                 const isOwn = msg.sender_id === currentUser?.id;
                 const canDelete = isOwn || isAdmin;
                 const isEditingThis = editingMsg?.id === msg.id;
+                const memberMatch = members.find((m) => m.user_id === msg.sender_id);
+                const senderAvatar = isOwn
+                  ? currentUser?.avatar_url
+                  : msg.sender_avatar_url || memberMatch?.avatar_url || null;
 
                 return (
                   <div
@@ -787,9 +806,11 @@ export default function GroupsPanel({
                     className={`sm-group-msg-row ${isOwn ? 'is-own' : 'is-other'}`}
                   >
                     {!isOwn && (
-                      <div className="sm-group-msg-avatar">
-                        {(msg.sender_name || 'M').slice(0, 1).toUpperCase()}
-                      </div>
+                      <UserAvatar
+                        name={msg.sender_name || memberMatch?.name || 'Member'}
+                        avatarUrl={senderAvatar}
+                        size={28}
+                      />
                     )}
                     <div className="sm-group-msg-content">
                       <div className="sm-group-msg-meta">

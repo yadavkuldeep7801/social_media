@@ -2,7 +2,6 @@ import { useEffect, useMemo, useState } from 'react';
 import { Hash, Plus, Users, X } from 'lucide-react';
 import { useDispatch, useSelector } from 'react-redux';
 import { Outlet, useLocation, useNavigate } from 'react-router';
-import { resolveMediaUrl } from '../../api/AxiosClient';
 import { APP_ROUTES } from '../../api/endpoints';
 import groupSocketClient from '../../service/groupSocketClient';
 import { logoutUser, selectAuthUser } from '../../store/slices/authSlice';
@@ -38,6 +37,7 @@ import Navbar from '../Navbar/Navbar';
 import ProfileSidebar from '../ProfileSidebar/ProfileSidebar';
 import NetworkBackdrop from './NetworkBackdrop';
 import ToastContainer from './ToastContainer';
+import UserAvatar from './UserAvatar';
 import './AppLayout.css';
 
 export default function AppLayout() {
@@ -229,10 +229,6 @@ export default function AppLayout() {
             ) : (
               acceptedFriends.slice(0, 8).map((friend) => {
                 const isOnline = onlineUserIds.includes(friend.friend_user_id);
-                const safeAvatar = resolveMediaUrl(friend.avatar_url);
-                const initial = (friend.name || friend.username || 'F')
-                  .slice(0, 1)
-                  .toUpperCase();
                 return (
                   <button
                     key={friend.friend_user_id || friend.id}
@@ -241,15 +237,11 @@ export default function AppLayout() {
                     title={`${friend.name || friend.username} (${isOnline ? 'Online' : 'Offline'})`}
                     onClick={() => navigate(APP_ROUTES.FRIENDS)}
                   >
-                    <span className="sm-rail-avatar-circle">
-                      {safeAvatar ? (
-                        <img src={safeAvatar} alt={friend.name || friend.username} />
-                      ) : (
-                        <span>{initial}</span>
-                      )}
-                    </span>
-                    <span
-                      className={`sm-rail-dot ${isOnline ? 'is-online' : 'is-offline'}`}
+                    <UserAvatar
+                      name={friend.name || friend.username}
+                      avatarUrl={friend.avatar_url}
+                      size={30}
+                      isOnline={isOnline}
                     />
                   </button>
                 );

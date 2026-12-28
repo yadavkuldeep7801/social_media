@@ -2,6 +2,7 @@ import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
 import CommentsApiClient from '../../service/CommentsApiClient';
 import LikeApiClient from '../../service/LikeApiClient';
 import PostApiClient from '../../service/postApiclient';
+import { updateUserProfile } from './authSlice';
 
 const normalizePost = (raw) => {
   const id = raw?.post_id || raw?.id;
@@ -412,6 +413,28 @@ const postsSlice = createSlice({
         state.commentsByPostId[post_id] = state.commentsByPostId[post_id].filter(
           (c) => c.id !== comment_id && c.parent_comment_id !== comment_id
         );
+      })
+      .addCase(updateUserProfile.fulfilled, (state, action) => {
+        const updated = action.payload?.user;
+        if (!updated?.id) return;
+        const patchPost = (p) => {
+          if (p.user_id === updated.id) {
+            p.name = updated.name;
+            p.avatar_url = updated.avatar_url || null;
+          }
+        };
+        state.items.forEach(patchPost);
+        state.userPosts.forEach(patchPost);
+        state.likedPosts.forEach(patchPost);
+        if (state.searchResults) state.searchResults.forEach(patchPost);
+        Object.values(state.commentsByPostId).forEach((comments) => {
+          comments.forEach((c) => {
+            if (c.user_id === updated.id) {
+              c.authorName = updated.name;
+              c.avatar_url = updated.avatar_url || null;
+            }
+          });
+        });
       });
   },
 });

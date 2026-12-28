@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useLocation, useNavigate } from 'react-router';
 import { useFormik } from 'formik';
@@ -6,11 +6,13 @@ import * as Yup from 'yup';
 import {
   AlertCircle,
   AtSign,
+  Camera,
   Eye,
   EyeOff,
   FileText,
   Lock,
   Mail,
+  Trash2,
   User,
 } from 'lucide-react';
 import { APP_ROUTES } from '../../../api/endpoints';
@@ -23,6 +25,10 @@ import {
 } from '../../../store/slices/authSlice';
 import { addNotification } from '../../../store/slices/uiSlice';
 import NetworkBackdrop from '../../Layout/NetworkBackdrop';
+import UserAvatar, {
+  MAX_AVATAR_SIZE_MB,
+  validateAvatarFile,
+} from '../../Layout/UserAvatar';
 import './login.css';
 
 const signupSchema = Yup.object({
@@ -153,6 +159,10 @@ export default function SoulmateAuth({ initialMode = 'login' }) {
   const [mode, setMode] = useState(initialMode);
   const [showSignupPassword, setShowSignupPassword] = useState(false);
   const [showLoginPassword, setShowLoginPassword] = useState(false);
+  const [signupAvatarFile, setSignupAvatarFile] = useState(null);
+  const [signupAvatarPreview, setSignupAvatarPreview] = useState('');
+  const [signupAvatarError, setSignupAvatarError] = useState('');
+  const signupAvatarInputRef = useRef(null);
 
   const redirectTarget = location.state?.from?.pathname || APP_ROUTES.FEED;
 
@@ -162,9 +172,45 @@ export default function SoulmateAuth({ initialMode = 'login' }) {
 
   useEffect(() => {
     return () => {
+      if (signupAvatarPreview) {
+        URL.revokeObjectURL(signupAvatarPreview);
+      }
+    };
+  }, [signupAvatarPreview]);
+
+  useEffect(() => {
+    return () => {
       dispatch(clearAuthError());
     };
   }, [dispatch]);
+
+  const handleSignupAvatarChange = (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    const validationMsg = validateAvatarFile(file);
+    if (validationMsg) {
+      setSignupAvatarError(validationMsg);
+      return;
+    }
+
+    if (signupAvatarPreview) {
+      URL.revokeObjectURL(signupAvatarPreview);
+    }
+    setSignupAvatarError('');
+    setSignupAvatarFile(file);
+    setSignupAvatarPreview(URL.createObjectURL(file));
+  };
+
+  const clearSignupAvatar = () => {
+    if (signupAvatarPreview) {
+      URL.revokeObjectURL(signupAvatarPreview);
+    }
+    setSignupAvatarFile(null);
+    setSignupAvatarPreview('');
+    setSignupAvatarError('');
+  };
 
   const nodeMap = Object.fromEntries(nodes.map((node) => [node.id, node]));
   const selectedNode = nodeMap[selectedId] || nodeMap.ankita;
@@ -190,6 +236,7 @@ export default function SoulmateAuth({ initialMode = 'login' }) {
         password: values.password,
         bio: values.bio.trim() || undefined,
         is_private: Boolean(values.is_private),
+        ...(signupAvatarFile ? { avatarFile: signupAvatarFile } : {}),
       };
 
       const result = await dispatch(signupUser(payload));
@@ -383,6 +430,53 @@ export default function SoulmateAuth({ initialMode = 'login' }) {
 
           {mode === 'signup' ? (
             <form className="sm-form" onSubmit={signupFormik.handleSubmit} noValidate>
+              <div className="sm-signup-avatar-picker">
+                <UserAvatar
+                  name={signupFormik.values.name || signupFormik.values.username || 'New Member'}
+                  avatarUrl={signupAvatarPreview || null}
+                  size={56}
+                  ring
+                />
+                <div className="sm-signup-avatar-meta">
+                  <input
+                    ref={signupAvatarInputRef}
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp,image/gif"
+                    className="sm-hidden-file-input"
+                    onChange={handleSignupAvatarChange}
+                  />
+                  <div className="sm-signup-avatar-btns">
+                    <button
+                      type="button"
+                      className="sm-signup-avatar-btn"
+                      onClick={() => signupAvatarInputRef.current?.click()}
+                    >
+                      <Camera size={13} />
+                      <span>{signupAvatarFile ? 'Change Avatar' : 'Upload Avatar'}</span>
+                    </button>
+                    {signupAvatarFile && (
+                      <button
+                        type="button"
+                        className="sm-signup-avatar-clear"
+                        aria-label="Remove chosen avatar"
+                        onClick={clearSignupAvatar}
+                      >
+                        <Trash2 size={13} />
+                      </button>
+                    )}
+                  </div>
+                  <span className="sm-signup-avatar-hint">
+                    Optional profile avatar · Max {MAX_AVATAR_SIZE_MB} MB (JPG, PNG, WebP)
+                  </span>
+                  {signupAvatarError && (
+                    <p className="sm-error-text" role="alert">
+                      <AlertCircle size={12} aria-hidden="true" />
+                      <span>{signupAvatarError}</span>
+                    </p>
+                  )}
+                </div>
+              </div>
+
               <div className="sm-field">
                 <label htmlFor="signup-username">Username</label>
                 <div className="sm-input-icon-wrap">

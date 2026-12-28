@@ -344,6 +344,7 @@
   font-size: 0.8rem;
   color: #e5e7eb;
   display: flex;
+  align-items: center;
   flex-wrap: wrap;
   gap: 0.45rem;
 }

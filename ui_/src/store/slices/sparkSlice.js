@@ -1,5 +1,6 @@
 import { createAsyncThunk, createSlice } from '@reduxjs/toolkit';
 import SparkApiClient from '../../service/SparkApiClient';
+import { updateUserProfile } from './authSlice';
 
 const normalizeSpark = (raw) => ({
   id: raw.id,
@@ -95,6 +96,7 @@ export const fetchSparkComments = createAsyncThunk(
           user_id: c.user_id,
           authorUsername: c.author_username || 'member',
           authorName: c.author_name || 'Member',
+          authorAvatarUrl: c.author_avatar_url || null,
           content: c.content,
           created_at: c.created_at,
         })),
@@ -122,6 +124,7 @@ export const addSparkComment = createAsyncThunk(
           user_id: c.user_id,
           authorUsername: c.author_username || 'you',
           authorName: c.author_name || 'You',
+          authorAvatarUrl: c.author_avatar_url || null,
           content: c.content,
           created_at: c.created_at,
         },
@@ -281,6 +284,32 @@ const sparkSlice = createSlice({
         if (target) {
           target.taggedUsers = taggedUsers;
         }
+      })
+      .addCase(updateUserProfile.fulfilled, (state, action) => {
+        const updated = action.payload?.user;
+        if (!updated?.id) return;
+        state.reels.forEach((reel) => {
+          if (reel.user_id === updated.id) {
+            reel.authorName = updated.name;
+            reel.authorAvatarUrl = updated.avatar_url || null;
+          }
+          if (Array.isArray(reel.taggedUsers)) {
+            reel.taggedUsers.forEach((u) => {
+              if (u.id === updated.id) {
+                u.name = updated.name;
+                u.avatar_url = updated.avatar_url || null;
+              }
+            });
+          }
+        });
+        Object.values(state.commentsBySparkId).forEach((list) => {
+          list.forEach((c) => {
+            if (c.user_id === updated.id) {
+              c.authorName = updated.name;
+              c.authorAvatarUrl = updated.avatar_url || null;
+            }
+          });
+        });
       });
   },
 });

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { resolveMediaUrl } from '../../api/AxiosClient';
+import UserAvatar from '../Layout/UserAvatar';
 import './NetworkGraph.css';
 
 const OUTER_RING_SLOTS = [
@@ -29,62 +29,15 @@ const SHOWCASE_FRIENDS = [
 ];
 
 function NodeAvatar({ node }) {
-  const safeAvatar = resolveMediaUrl(node.avatar_url);
   return (
-    <div className="sm-ng-avatar-wrap">
-      <div className="sm-ng-avatar">
-        {safeAvatar ? (
-          <img
-            src={safeAvatar}
-            alt={node.name}
-            style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-          />
-        ) : (
-          <svg viewBox="0 0 100 100" width="100%" height="100%" aria-hidden="true">
-            {node.female && (
-              <path
-                d="M24 46 C24 18, 76 18, 76 46 L80 82 C68 86, 32 86, 20 82 Z"
-                fill="#1E2430"
-              />
-            )}
-            <path d="M16 100 C16 75, 84 75, 84 100 Z" fill={node.shirt} />
-            <rect x="41" y="60" width="18" height="20" rx="6" fill="#F1C27D" />
-            <circle cx="50" cy="44" r="21" fill="#F1C27D" />
-            <path
-              d={
-                node.female
-                  ? 'M29 42 C30 22, 70 22, 71 42 C64 30, 46 28, 29 42 Z'
-                  : 'M28 40 C28 19, 72 19, 72 40 C66 28, 34 28, 28 40 Z'
-              }
-              fill="#111827"
-            />
-            {node.glasses ? (
-              <g stroke="#111827" strokeWidth="2.4" fill="none">
-                <rect x="35" y="38" width="12" height="9" rx="2.5" />
-                <rect x="53" y="38" width="12" height="9" rx="2.5" />
-                <line x1="47" y1="42" x2="53" y2="42" />
-              </g>
-            ) : (
-              <>
-                <circle cx="42.5" cy="43" r="2.3" fill="#111827" />
-                <circle cx="57.5" cy="43" r="2.3" fill="#111827" />
-              </>
-            )}
-            <path
-              d="M43.5 53 Q50 58 56.5 53"
-              stroke="#111827"
-              strokeWidth="2.2"
-              fill="none"
-              strokeLinecap="round"
-            />
-          </svg>
-        )}
-      </div>
-      <span
-        className={`sm-ng-online-dot ${node.isOnline ? 'is-online' : 'is-offline'}`}
-        title={node.isOnline ? 'Online' : 'Offline'}
-      />
-    </div>
+    <UserAvatar
+      name={node.name}
+      avatarUrl={node.avatar_url}
+      size={42}
+      isOnline={node.isOnline}
+      ring={Boolean(node.isCenter)}
+      className="sm-ng-avatar-unified"
+    />
   );
 }
 
