@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Lock, ShieldCheck, Users, X } from 'lucide-react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router';
@@ -68,7 +69,7 @@ export default function CreateGroupModal() {
     }
   };
 
-  return (
+  const modalNode = (
     <div
       className="sm-modal-backdrop"
       role="dialog"
@@ -174,4 +175,8 @@ export default function CreateGroupModal() {
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' && document.body
+    ? createPortal(modalNode, document.body)
+    : modalNode;
 }

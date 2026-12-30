@@ -6,13 +6,15 @@
 .sm-modal-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 80;
-  background-color: rgba(6, 10, 18, 0.78);
-  backdrop-filter: blur(6px);
+  z-index: 200;
+  background-color: rgba(6, 10, 18, 0.8);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
-  padding: 1rem;
+  padding: max(1rem, env(safe-area-inset-top, 1rem)) 1rem
+    max(1rem, env(safe-area-inset-bottom, 1rem));
   overflow-y: auto;
 }
 
@@ -21,7 +23,8 @@
   max-width: 460px;
   max-height: calc(100dvh - 2rem);
   overflow-y: auto;
-  margin: auto;
+  margin: auto 0;
+  flex-shrink: 0;
   background-color: #131a26;
   border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 18px;

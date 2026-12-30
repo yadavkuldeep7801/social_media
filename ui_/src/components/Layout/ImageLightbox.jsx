@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { ChevronLeft, ChevronRight, Download, X, ZoomIn, ZoomOut } from 'lucide-react';
 import './ImageLightbox.css';
 
@@ -42,7 +43,7 @@ export default function ImageLightbox({
 
   if (!isOpen || !displaySrc) return null;
 
-  return (
+  const lightboxNode = (
     <div
       className="sm-lightbox-overlay"
       role="dialog"
@@ -130,4 +131,8 @@ export default function ImageLightbox({
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' && document.body
+    ? createPortal(lightboxNode, document.body)
+    : lightboxNode;
 }

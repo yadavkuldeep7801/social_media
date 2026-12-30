@@ -1,7 +1,7 @@
 .sm-lightbox-overlay {
   position: fixed;
   inset: 0;
-  z-index: 120;
+  z-index: 240;
   background-color: rgba(4, 8, 16, 0.94);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);

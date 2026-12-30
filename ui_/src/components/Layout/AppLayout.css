@@ -16,7 +16,6 @@
 
 .sm-app-workspace {
   position: relative;
-  z-index: 1;
   max-width: 1520px;
   margin: 0 auto;
   padding: 1.25rem;

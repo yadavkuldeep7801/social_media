@@ -1,16 +1,20 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   AtSign,
   Bookmark,
   ChevronDown,
   ChevronUp,
   Expand,
+  Film,
   Heart,
+  Image as ImageIcon,
   MessageCircle,
   Music2,
   Pause,
   Play,
   Plus,
+  RefreshCw,
   Send,
   Share2,
   Trash2,
@@ -41,19 +45,21 @@ import {
 import { addNotification } from '../store/slices/uiSlice';
 import './SparkPage.css';
 
+const MAX_SPARK_MB = 50;
+const MAX_SPARK_BYTES = MAX_SPARK_MB * 1024 * 1024;
+
+function formatBytes(bytes) {
+  if (!Number.isFinite(bytes) || bytes <= 0) return '';
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
 export default function SparkPage() {
   const dispatch = useDispatch();
   const user = useSelector(selectAuthUser);
   const acceptedFriends = useSelector((state) => state.friends.accepted);
   const { reels, bookmarkedIds, commentsBySparkId, loading, uploading } =
     useSelector((state) => state.spark);
-
-  // Mobile-only upload visibility strictly synced with viewport <= 768px
-  const [isMobileView, setIsMobileView] = useState(() =>
-    typeof window !== 'undefined' && typeof window.matchMedia === 'function'
-      ? window.matchMedia('(max-width: 768px)').matches
-      : false
-  );
 
   const [activeIndex, setActiveIndex] = useState(0);
   const [muted, setMuted] = useState(true);
@@ -63,8 +69,9 @@ export default function SparkPage() {
   const [openShareForId, setOpenShareForId] = useState(null);
   const [commentText, setCommentText] = useState('');
 
-  // Mobile-only upload sheet state
+  // Upload Spark modal state (available on both mobile and web)
   const [uploadOpen, setUploadOpen] = useState(false);
+  const [isDraggingFile, setIsDraggingFile] = useState(false);
   const [uploadCaption, setUploadCaption] = useState('');
   const [uploadMusic, setUploadMusic] = useState('');
   const [uploadTaggedIds, setUploadTaggedIds] = useState([]);
@@ -87,20 +94,12 @@ export default function SparkPage() {
   }, [dispatch]);
 
   useEffect(() => {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
-      return undefined;
-    }
-    const mq = window.matchMedia('(max-width: 768px)');
-    const handleChange = (e) => {
-      setIsMobileView(e.matches);
-      if (!e.matches) {
-        setUploadOpen(false);
+    return () => {
+      if (uploadPreviewUrl) {
+        URL.revokeObjectURL(uploadPreviewUrl);
       }
     };
-    setIsMobileView(mq.matches);
-    mq.addEventListener('change', handleChange);
-    return () => mq.removeEventListener('change', handleChange);
-  }, []);
+  }, [uploadPreviewUrl]);
 
   useEffect(() => {
     const container = feedRef.current;
@@ -159,23 +158,40 @@ export default function SparkPage() {
     });
   };
 
-  const handleFileChange = (e) => {
-    const file = e.target.files?.[0];
+  const acceptSelectedFile = (file) => {
     if (!file) return;
-    if (uploadPreviewUrl) {
-      URL.revokeObjectURL(uploadPreviewUrl);
-    }
     const isVideo = file.type.startsWith('video/');
     const isImage = file.type.startsWith('image/');
     if (!isVideo && !isImage) {
-      setUploadError('Select a video (MP4/WebM/MOV) or image file.');
+      setUploadError('Select a video (MP4/WebM/MOV) or image (JPG/PNG/WebP/GIF) file.');
       return;
+    }
+    if (file.size > MAX_SPARK_BYTES) {
+      setUploadError(`Spark media must be ${MAX_SPARK_MB} MB or smaller.`);
+      return;
+    }
+    if (uploadPreviewUrl) {
+      URL.revokeObjectURL(uploadPreviewUrl);
     }
     setUploadError('');
     setUploadFile(file);
     setUploadMediaType(isVideo ? 'video' : 'image');
     setUploadPreviewUrl(URL.createObjectURL(file));
+  };
+
+  const handleFileChange = (e) => {
+    const file = e.target.files?.[0];
+    acceptSelectedFile(file);
     e.target.value = '';
+  };
+
+  const clearSelectedMedia = () => {
+    if (uploadPreviewUrl) {
+      URL.revokeObjectURL(uploadPreviewUrl);
+    }
+    setUploadFile(null);
+    setUploadPreviewUrl('');
+    setUploadError('');
   };
 
   const toggleUploadTag = (friendId) => {
@@ -301,17 +317,14 @@ export default function SparkPage() {
         </div>
 
         <div className="sm-spark-header-actions">
-          {/* Upload Reel ONLY appears on mobile view (<= 768px) */}
-          {isMobileView && (
-            <button
-              type="button"
-              className="sm-spark-upload-btn"
-              onClick={() => setUploadOpen(true)}
-            >
-              <Plus size={15} />
-              <span>Upload Spark</span>
-            </button>
-          )}
+          <button
+            type="button"
+            className="sm-spark-upload-btn"
+            onClick={() => setUploadOpen(true)}
+          >
+            <Plus size={15} />
+            <span>Upload Spark</span>
+          </button>
 
           {reels.length > 1 && (
             <div className="sm-spark-step-controls">
@@ -349,10 +362,16 @@ export default function SparkPage() {
           </span>
           <h3>No Spark Reels Yet</h3>
           <p>
-            {isMobileView
-              ? 'Tap Upload Spark above to share your first video or photo reel and tag friends.'
-              : 'Switch to mobile view to upload a Spark reel, or wait for friends to share one.'}
+            Share a vertical video or photo reel and tag friends on mobile or web.
           </p>
+          <button
+            type="button"
+            className="sm-spark-upload-btn"
+            onClick={() => setUploadOpen(true)}
+          >
+            <Plus size={15} />
+            <span>Upload First Spark</span>
+          </button>
         </div>
       ) : (
         <div ref={feedRef} className="sm-spark-scroll-feed" tabIndex={0}>
@@ -386,6 +405,16 @@ export default function SparkPage() {
                         className="sm-spark-video"
                         onClick={() => handleTogglePlay(reel.id)}
                       />
+                      {isPaused && (
+                        <button
+                          type="button"
+                          className="sm-spark-paused-overlay"
+                          aria-label="Resume reel"
+                          onClick={() => handleTogglePlay(reel.id)}
+                        >
+                          <Play size={28} />
+                        </button>
+                      )}
                       <div className="sm-spark-media-controls">
                         <button
                           type="button"
@@ -701,16 +730,20 @@ export default function SparkPage() {
         </div>
       )}
 
-      {/* Mobile-Only Upload Spark Modal */}
-      {isMobileView && uploadOpen && (
-        <div
-          className="sm-modal-backdrop"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Upload Spark Reel"
-          onClick={resetUploadSheet}
-        >
-          <div className="sm-modal-card" onClick={(e) => e.stopPropagation()}>
+      {/* Upload Spark Modal (Mobile & Web, portaled above Navbar & BottomDock) */}
+      {uploadOpen && (() => {
+        const uploadModalNode = (
+          <div
+            className="sm-modal-backdrop"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Upload Spark Reel"
+            onClick={resetUploadSheet}
+          >
+          <div
+            className="sm-modal-card sm-spark-upload-modal"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="sm-modal-head sm-spark-modal-head">
               <div className="sm-spark-modal-brand">
                 <span className="sm-modal-icon sm-spark-modal-icon">
@@ -742,44 +775,102 @@ export default function SparkPage() {
 
               {uploadPreviewUrl ? (
                 <div className="sm-spark-upload-preview">
-                  {uploadMediaType === 'video' ? (
-                    <video src={uploadPreviewUrl} controls className="sm-spark-preview-media" />
-                  ) : (
-                    <>
-                      <img
+                  <div className="sm-spark-preview-stage">
+                    <span className="sm-spark-media-kind-badge">
+                      {uploadMediaType === 'video' ? (
+                        <Film size={12} />
+                      ) : (
+                        <ImageIcon size={12} />
+                      )}
+                      <span>{uploadMediaType === 'video' ? 'Video Reel' : 'Photo Reel'}</span>
+                    </span>
+
+                    {uploadMediaType === 'video' ? (
+                      <video
                         src={uploadPreviewUrl}
-                        alt="Spark preview"
+                        controls
+                        playsInline
                         className="sm-spark-preview-media"
-                        onClick={() => {
-                          setLightboxSrc(uploadPreviewUrl);
-                          setLightboxCaption(uploadFile?.name || 'Spark preview');
-                          setLightboxOpen(true);
-                        }}
                       />
+                    ) : (
+                      <>
+                        <img
+                          src={uploadPreviewUrl}
+                          alt="Spark preview"
+                          className="sm-spark-preview-media"
+                          onClick={() => {
+                            setLightboxSrc(uploadPreviewUrl);
+                            setLightboxCaption(uploadFile?.name || 'Spark preview');
+                            setLightboxOpen(true);
+                          }}
+                        />
+                        <button
+                          type="button"
+                          className="sm-spark-preview-expand"
+                          onClick={() => {
+                            setLightboxSrc(uploadPreviewUrl);
+                            setLightboxCaption(uploadFile?.name || 'Spark preview');
+                            setLightboxOpen(true);
+                          }}
+                        >
+                          <Expand size={13} />
+                          <span>Full Screen</span>
+                        </button>
+                      </>
+                    )}
+                  </div>
+
+                  <div className="sm-spark-preview-bar">
+                    <div className="sm-spark-preview-meta">
+                      <strong>{uploadFile?.name || 'Selected media'}</strong>
+                      <span>{formatBytes(uploadFile?.size)}</span>
+                    </div>
+                    <div className="sm-spark-preview-actions">
                       <button
                         type="button"
-                        className="sm-spark-preview-expand"
-                        onClick={() => {
-                          setLightboxSrc(uploadPreviewUrl);
-                          setLightboxCaption(uploadFile?.name || 'Spark preview');
-                          setLightboxOpen(true);
-                        }}
+                        className="sm-spark-preview-action-btn"
+                        onClick={() => fileInputRef.current?.click()}
                       >
-                        <Expand size={13} />
-                        <span>Full Screen</span>
+                        <RefreshCw size={12} />
+                        <span>Change</span>
                       </button>
-                    </>
-                  )}
+                      <button
+                        type="button"
+                        className="sm-spark-preview-action-btn is-danger"
+                        onClick={clearSelectedMedia}
+                      >
+                        <Trash2 size={12} />
+                        <span>Remove</span>
+                      </button>
+                    </div>
+                  </div>
                 </div>
               ) : (
                 <button
                   type="button"
-                  className="sm-spark-dropzone"
+                  className={`sm-spark-dropzone ${isDraggingFile ? 'is-dragging' : ''}`}
                   onClick={() => fileInputRef.current?.click()}
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    setIsDraggingFile(true);
+                  }}
+                  onDragLeave={() => setIsDraggingFile(false)}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    setIsDraggingFile(false);
+                    acceptSelectedFile(e.dataTransfer?.files?.[0]);
+                  }}
                 >
-                  <Upload size={22} />
-                  <strong>Select Video or Image</strong>
-                  <span>Tap to pick from your mobile device</span>
+                  <span className="sm-spark-dropzone-icon">
+                    <Upload size={22} />
+                  </span>
+                  <strong>Choose Video or Image</strong>
+                  <span>Tap or drag &amp; drop media from your device</span>
+                  <div className="sm-spark-dropzone-chips">
+                    <span>MP4 · WebM · MOV</span>
+                    <span>JPG · PNG · WebP</span>
+                    <span>Max {MAX_SPARK_MB} MB</span>
+                  </div>
                 </button>
               )}
 
@@ -850,7 +941,12 @@ export default function SparkPage() {
             </form>
           </div>
         </div>
-      )}
+        );
+
+        return typeof document !== 'undefined' && document.body
+          ? createPortal(uploadModalNode, document.body)
+          : uploadModalNode;
+      })()}
 
       <ImageLightbox
         isOpen={lightboxOpen}
